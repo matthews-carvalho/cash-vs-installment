@@ -24,8 +24,6 @@ export interface OfferResult extends Simulation {
 }
 
 export interface ComparisonResult extends Comparison {
-  /** Full results of each offer. */
-  results: OfferResult[];
   /** Position of the offer to recommend, also when both cost the same. */
   recommended: 0 | 1;
   /** The recommended way to pay it. */
@@ -74,7 +72,6 @@ export function evaluateComparison(calculation: Calculation): ComparisonResult {
   const recommended = comparison.bestOffer ?? (Math.max(payableInCash, 0) as 0 | 1);
   return {
     ...comparison,
-    results: calculation.offers.map((_, index) => evaluateOffer(calculation, index)),
     recommended,
     decision: comparison.costs[recommended].decision,
   };

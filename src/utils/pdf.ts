@@ -237,7 +237,7 @@ export async function buildPdf(calculation: Calculation, name?: string): Promise
   const { currency, country, offers } = calculation;
   const comparison = isComparison(calculation) ? evaluateComparison(calculation) : null;
   const recommended = comparison?.recommended ?? 0;
-  const result = comparison?.results[recommended] ?? evaluateOffer(calculation);
+  const result = evaluateOffer(calculation, recommended);
   const decision = comparison?.decision ?? result.decision;
 
   const defaultTitle = t(comparison ? 'comparison.title' : 'results.title');

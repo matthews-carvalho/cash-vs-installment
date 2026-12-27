@@ -129,6 +129,7 @@ function follow(
   let totalEarnings = 0;
   let taxPaid = 0;
   let yearInterest = 0;
+  let yearTax = 0;
 
   for (let month = 1; month <= horizon; month++) {
     const compoundInterest = totalInvested * coefficient;
@@ -136,10 +137,12 @@ function follow(
     const due = month <= lastPayment ? payment : 0;
     let withdrawal = due === 0 ? 0 : due / (1 - taxShare(month));
     if (rule.method === 'ON_INTEREST') {
-      if (month % 12 === 1) yearInterest = 0; // bands and allowance restart every 12 months
-      withdrawal += bandTax(rule.bands, yearInterest + interest) - bandTax(rule.bands, yearInterest);
-      withdrawal += (Math.max(totalInvested, 0) * rule.yearlyBalanceTax) / 12;
+      if (month % 12 === 1) yearInterest = yearTax = 0; // bands and allowance restart every year
       yearInterest += interest;
+      const taxBefore = yearTax;
+      yearTax = bandTax(rule.bands, yearInterest);
+      withdrawal += yearTax - taxBefore;
+      withdrawal += (Math.max(totalInvested, 0) * rule.yearlyBalanceTax) / 12;
     }
     const incomeTax = withdrawal - due;
     rows?.push({

@@ -103,17 +103,28 @@ export function TaxLine({
   );
 }
 
-export function AmortizationSection({ calculation, result }: OfferResultProps) {
+/** The table is only built when the user opens the section, because it can have 360 rows. */
+export function AmortizationSection(props: OfferResultProps) {
   const { t } = useTranslation();
 
   return (
     <Collapsible title={t('results.amortization')}>
+      <Amortization {...props} />
+    </Collapsible>
+  );
+}
+
+function Amortization({ calculation, result }: OfferResultProps) {
+  const { t } = useTranslation();
+
+  return (
+    <>
       <ThemedText type="small" themeColor="textSecondary">
         {t('results.valuesIn', { currency: calculation.currency })}
       </ThemedText>
       <DataTable {...amortizationTable(calculation, result)} />
       <DetailRows rows={balanceRows(calculation, result)} />
-    </Collapsible>
+    </>
   );
 }
 
