@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { IconButton } from '@/components/icon-button';
+import { withPageTitle } from '@/components/page-title';
 import { CalculatorProvider } from '@/context/calculator-context';
 import { SettingsProvider, useSettings } from '@/context/settings-context';
 import { useTheme } from '@/hooks/use-theme';
@@ -42,7 +43,7 @@ function RootNavigator() {
         },
       }}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShadowVisible: false }}>
+      <Stack screenLayout={withPageTitle} screenOptions={{ headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="results"

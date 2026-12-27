@@ -4,6 +4,7 @@ import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppIcon, type IconName } from '@/components/app-icon';
+import { withPageTitle } from '@/components/page-title';
 import { useTheme } from '@/hooks/use-theme';
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
@@ -21,6 +22,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      screenLayout={withPageTitle}
       screenOptions={{
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarLabelStyle: { fontSize: 14 },
