@@ -1,0 +1,119 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+
+/** The main flows through the real screens. The figures come from PRD §5.2.9. */
+
+jest.setTimeout(30_000); // the first render loads the whole app
+
+const press = async (role: 'button' | 'radio', name: string | RegExp) =>
+  fireEvent.press(await screen.findByRole(role, { name }));
+
+const type = async (label: string, text: string, index = 0) => {
+  const field = (await screen.findAllByLabelText(label))[index];
+  await fireEvent.changeText(field, text);
+  await fireEvent(field, 'blur');
+};
+
+const typeOffer = async (cash: string, total: string, months: string, index = 0) => {
+  await type('Preço à vista', cash, index);
+  await type('Total parcelado', total, index);
+  await type('Número de parcelas', months, index);
+};
+
+const calculateCase2 = async () => {
+  await typeOffer('1808,04', '1903,20', '12');
+  await type('Rendimento anual do seu investimento', '14,75');
+  await press('button', 'Calcular');
+  await screen.findByText('R$ 16,69');
+};
+
+const goTo = (path: '/' | '/history' | '/settings') => act(() => router.navigate(path));
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  await renderRouter('./src/app', { initialUrl: '/' });
+});
+
+it('shows what is missing, then the result', async () => {
+  await press('button', 'Calcular');
+  expect(screen.getAllByText('Campo obrigatório')).toHaveLength(4);
+
+  await calculateCase2();
+  for (const text of ['Pague parcelado', '12,58% ao ano', '10,01% ao ano', 'R$ 30,54']) {
+    expect(screen.getByText(text)).toBeTruthy();
+  }
+  expect(screen.queryByText('R$ 2,84')).toBeNull();
+  await press('button', 'Tabela de amortização');
+  expect(screen.getByText('R$ 2,84')).toBeTruthy();
+});
+
+it('goes from the tax applied to the options that change it', async () => {
+  await calculateCase2();
+  await press('button', /CDB . Tesouro Direto/);
+  await press('radio', 'LCI / LCA');
+  await press('button', 'Calcular');
+  expect(await screen.findByText('R$ 38,71')).toBeTruthy();
+});
+
+it('opens a hidden option that has an error', async () => {
+  await press('button', /Opções avançadas/);
+  await type('Entrada', '5000');
+  await press('button', /Opções avançadas/);
+  expect(screen.queryByLabelText('Entrada')).toBeNull();
+  await typeOffer('1808,04', '1903,20', '12');
+  await press('button', 'Calcular');
+  expect(screen.getByText(/A entrada deve ser menor/)).toBeTruthy();
+});
+
+it('compares two offers', async () => {
+  await press('button', 'Comparar com outra oferta');
+  await typeOffer('854,91', '899,90', '7');
+  await typeOffer('930,57', '930,60', '18', 1);
+  await type('Loja (opcional)', 'Loja Azul', 1);
+  await type('Rendimento anual do seu investimento', '14,75');
+  await press('button', 'Calcular');
+  expect(await screen.findByText('Melhor oferta: Loja Azul')).toBeTruthy();
+  expect(screen.getByText('R$ 851,87')).toBeTruthy();
+
+  await press('button', /Oferta A/);
+  expect(await screen.findByText('Pague à vista')).toBeTruthy();
+});
+
+it('saves, finds, reopens, edits and deletes a calculation', async () => {
+  await calculateCase2();
+  await press('button', 'Salvar');
+  await type('Nome', 'Televisão');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Salvar' }).at(-1)!);
+  expect(await screen.findByText('Cálculo salvo no histórico')).toBeTruthy();
+
+  await press('button', 'Novo cálculo');
+  await goTo('/history');
+  await type('Buscar por nome', 'geladeira');
+  expect(await screen.findByText('Nenhum cálculo corresponde aos filtros.')).toBeTruthy();
+  await type('Buscar por nome', 'televisao');
+  await press('button', /^Televisão/);
+  expect(await screen.findByText(/somente leitura/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Salvar' })).toBeNull();
+
+  await press('button', 'Editar valores');
+  expect(await screen.findByDisplayValue('1.808,04')).toBeTruthy();
+
+  await goTo('/history');
+  await press('button', 'Excluir Televisão');
+  await press('button', 'Excluir');
+  expect(await screen.findByText('Nenhum cálculo salvo ainda.')).toBeTruthy();
+});
+
+it('starts new calculations with the default country and options', async () => {
+  await goTo('/settings');
+  await press('radio', '€ EUR');
+  await press('radio', 'Alemanha');
+  await press('button', /Padrões das opções avançadas/);
+  await press('radio', '9%');
+  await goTo('/');
+  await press('button', /Opções avançadas/);
+  expect(screen.getByRole('radio', { name: 'Alemanha' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: '9%' })).toBeChecked();
+});

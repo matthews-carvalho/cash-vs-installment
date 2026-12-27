@@ -12,9 +12,6 @@ import {
 } from './repository';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from './settings';
 
-let mockId = 0;
-jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockId}` }));
-
 const offer = (cashPrice: number, totalInstallment: number, numberOfMonths: number): Offer => ({
   store: null,
   cashPrice,
