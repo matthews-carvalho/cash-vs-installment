@@ -1,7 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
@@ -29,6 +36,7 @@ export default function HistoryScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { load } = useCalculator();
+  const { fontScale } = useWindowDimensions();
   const list = useRef<FlatList>(null);
   const { keyboardHeight, scrollProps } = useKeyboardSpace((offset) =>
     list.current?.scrollToOffset({ offset }),
@@ -75,6 +83,9 @@ export default function HistoryScreen() {
     await action.catch(() => {}); // the list below shows what is really stored
     setEntries(await loadHistory());
   };
+
+  // Side by side only if a whole date fits in each field, next to 40 of padding.
+  const dateStyle = { flexGrow: 1, flexBasis: 40 + 96 * fontScale };
 
   const header = (
     <View style={styles.header}>
@@ -124,10 +135,10 @@ export default function HistoryScreen() {
           ]}
         />
         <View style={styles.dates}>
-          <View style={styles.date}>
+          <View style={dateStyle}>
             <DateField label={t('history.dateFrom')} value={dateFrom} onChangeText={setDateFrom} />
           </View>
-          <View style={styles.date}>
+          <View style={dateStyle}>
             <DateField label={t('history.dateTo')} value={dateTo} onChangeText={setDateTo} />
           </View>
         </View>
@@ -233,7 +244,6 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: Spacing.two },
   dates: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
-  date: { flexGrow: 1, flexBasis: 130 },
   activeFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   activeFilter: {
     flexDirection: 'row',

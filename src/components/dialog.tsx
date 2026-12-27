@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -33,13 +33,16 @@ export function Dialog({ visible, title, onClose, onShow, children }: DialogProp
           accessible={false}
           tabIndex={-1}
         />
-        <View
-          style={[styles.dialog, { backgroundColor: theme.background, borderColor: theme.border }]}>
+        <ScrollView
+          style={[styles.dialog, { backgroundColor: theme.background, borderColor: theme.border }]}
+          contentContainerStyle={styles.content}
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled">
           <ThemedText type="heading" accessibilityRole="header">
             {title}
           </ThemedText>
           {children}
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -49,12 +52,12 @@ const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', padding: Spacing.four },
   backdrop: { backgroundColor: 'rgba(0,0,0,0.45)' },
   dialog: {
+    flexGrow: 0,
     borderRadius: 18,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.four,
-    gap: Spacing.three,
     width: '100%',
     maxWidth: 420,
     alignSelf: 'center',
   },
+  content: { padding: Spacing.four, gap: Spacing.three },
 });

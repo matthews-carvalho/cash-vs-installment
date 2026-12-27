@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { View, type ColorValue } from 'react-native';
+import { Platform, View, useWindowDimensions, type ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -37,11 +37,16 @@ interface AppIconProps {
 /** Decorative: the control around it has the text that screen readers need. */
 export function AppIcon({ name, size = 20, color }: AppIconProps) {
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  // Android draws symbols as text, which would outgrow its box with a larger system text size.
+  const textSize = Platform.OS === 'android' ? size / fontScale : size;
+
   return (
     <View aria-hidden>
       <SymbolView
         name={Icons[name] as SymbolViewProps['name']}
-        size={size}
+        size={textSize}
+        style={{ width: size, height: size }}
         tintColor={color ?? theme.text}
         weight="medium"
       />

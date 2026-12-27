@@ -18,16 +18,18 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { bottom } = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
+  // Labels grow with the system's text size until the longest one fills its quarter of the screen.
+  const labelScale = Math.min(fontScale, width / TABS.length / 68);
 
   return (
     <Tabs
       screenLayout={withPageTitle}
       screenOptions={{
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarLabelStyle: { fontSize: 14 },
+        tabBarLabelStyle: { fontSize: (14 * labelScale) / fontScale },
         // The default height only has room for tiny labels.
-        tabBarStyle: { height: 40 + 20 * fontScale + bottom },
+        tabBarStyle: { height: 40 + 20 * labelScale + bottom },
         // Icon and label always stacked, also on wide screens.
         tabBarLabelPosition: 'below-icon',
         headerShadowVisible: false,
