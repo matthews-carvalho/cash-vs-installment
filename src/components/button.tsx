@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from '
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { AppIcon } from './app-icon';
+import { AppIcon, type IconName } from './app-icon';
 import { ThemedText } from './themed-text';
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -11,7 +11,7 @@ interface ButtonProps {
   title: string;
   onPress: () => void;
   variant?: Variant;
-  icon?: Parameters<typeof AppIcon>[0]['name'];
+  icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
   style?: ViewStyle;
@@ -20,15 +20,16 @@ interface ButtonProps {
 export function Button({ title, onPress, variant = 'primary', icon, disabled, loading, style }: ButtonProps) {
   const theme = useTheme();
 
-  const bg =
-    variant === 'primary'
-      ? theme.primary
-      : variant === 'danger'
-        ? theme.danger
-        : variant === 'secondary'
-          ? theme.backgroundElement
-          : 'transparent';
-  const fg = variant === 'primary' || variant === 'danger' ? '#ffffff' : theme.text;
+  const { background, foreground, outline } = {
+    primary: { background: theme.primary, foreground: theme.onPrimary, outline: theme.primary },
+    danger: { background: theme.danger, foreground: theme.onDanger, outline: theme.danger },
+    secondary: {
+      background: theme.backgroundElement,
+      foreground: theme.text,
+      outline: theme.control,
+    },
+    ghost: { background: 'transparent', foreground: theme.text, outline: 'transparent' },
+  }[variant];
 
   return (
     <Pressable
@@ -39,18 +40,18 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, lo
       accessibilityState={{ disabled: disabled || loading }}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: bg },
+        { backgroundColor: background, borderColor: outline },
         variant === 'ghost' && { paddingHorizontal: Spacing.two },
         (disabled || loading) && styles.disabled,
         pressed && styles.pressed,
         style,
       ]}>
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <ActivityIndicator color={foreground} />
       ) : (
         <View style={styles.content}>
-          {icon && <AppIcon name={icon} size={18} color={fg} />}
-          <ThemedText type="smallBold" style={{ color: fg }}>
+          {icon && <AppIcon name={icon} size={18} color={foreground} />}
+          <ThemedText type="smallBold" style={[styles.title, { color: foreground }]}>
             {title}
           </ThemedText>
         </View>
@@ -63,7 +64,9 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 48,
     borderRadius: 14,
-    paddingHorizontal: Spacing.four,
+    borderWidth: 1,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -72,6 +75,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  title: { flexShrink: 1, textAlign: 'center' },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.45 },
 });

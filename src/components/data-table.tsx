@@ -1,0 +1,75 @@
+import { useDeferredValue } from 'react';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import type { Table } from '@/utils/report';
+import { ThemedText } from './themed-text';
+
+const FIRST_ROWS = 24;
+const CHARACTER_WIDTH = 8.5;
+const MIN_CHARACTERS = 4;
+
+/**
+ * A table of numbers that scrolls sideways inside its own area. Long tables show their first rows
+ * at once and add the others right after, so that opening one is instant.
+ */
+export function DataTable({ header, rows, redRows = [] }: Table) {
+  const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const visibleRows = useDeferredValue(rows, rows.slice(0, FIRST_ROWS));
+  const widths = header.map(
+    (title, column) =>
+      Math.max(MIN_CHARACTERS, title.length, ...rows.map((row) => row[column].length)) *
+        CHARACTER_WIDTH *
+        fontScale +
+      Spacing.three,
+  );
+
+  const line = (cells: string[], isHeader: boolean, isRed = false) =>
+    cells.map((text, column) => (
+      <ThemedText
+        key={column}
+        role={isHeader ? 'columnheader' : 'cell'}
+        type={isHeader ? 'smallBold' : 'small'}
+        themeColor={isHeader ? 'textSecondary' : isRed ? 'danger' : 'text'}
+        style={[styles.cell, { width: widths[column] }, column === 0 && styles.firstCell]}>
+        {text}
+      </ThemedText>
+    ));
+
+  return (
+    <ScrollView horizontal persistentScrollbar>
+      <View role="table">
+        <View role="row" style={[styles.row, { borderColor: theme.control }]}>
+          {line(header, true)}
+        </View>
+        {visibleRows.map((row, index) => {
+          const isRed = redRows.includes(index);
+          return (
+            <View
+              key={row[0]}
+              role="row"
+              style={[
+                styles.row,
+                { borderColor: theme.border },
+                isRed && { backgroundColor: theme.dangerBg },
+              ]}>
+              {line(row, false, isRed)}
+            </View>
+          );
+        })}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', borderBottomWidth: 1 },
+  cell: {
+    padding: Spacing.two,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
+  firstCell: { textAlign: 'left' },
+});

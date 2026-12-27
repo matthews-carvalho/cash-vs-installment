@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ColorValue } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
@@ -18,9 +18,14 @@ export const Icons = {
   close: { ios: 'xmark', android: 'close', web: 'close' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  chevronDown: { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' },
+  chevronUp: { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' },
+  add: { ios: 'plus', android: 'add', web: 'add' },
+  edit: { ios: 'pencil', android: 'edit', web: 'edit' },
+  warning: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' },
 } as const;
 
-type IconName = keyof typeof Icons;
+export type IconName = keyof typeof Icons;
 
 interface AppIconProps {
   name: IconName;
@@ -28,14 +33,17 @@ interface AppIconProps {
   color?: ColorValue;
 }
 
+/** Decorative: the control around it has the text that screen readers need. */
 export function AppIcon({ name, size = 20, color }: AppIconProps) {
   const theme = useTheme();
   return (
-    <SymbolView
-      name={Icons[name] as SymbolViewProps['name']}
-      size={size}
-      tintColor={color ?? theme.text}
-      weight="medium"
-    />
+    <View aria-hidden>
+      <SymbolView
+        name={Icons[name] as SymbolViewProps['name']}
+        size={size}
+        tintColor={color ?? theme.text}
+        weight="medium"
+      />
+    </View>
   );
 }
