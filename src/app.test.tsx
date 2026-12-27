@@ -49,6 +49,17 @@ it('shows what is missing, then the result', async () => {
   expect(screen.getByText('R$ 2,84')).toBeTruthy();
 });
 
+it('warns about a total below the cash price only after it is typed', async () => {
+  const warning = /O total parcelado é menor/;
+  await type('Preço à vista', '1000');
+  const total = screen.getByLabelText('Total parcelado');
+  await fireEvent(total, 'focus');
+  await fireEvent.changeText(total, '900');
+  expect(screen.queryByText(warning)).toBeNull();
+  await fireEvent(total, 'blur');
+  expect(screen.getByText(warning)).toBeTruthy();
+});
+
 it('goes from the tax applied to the options that change it', async () => {
   await calculateCase2();
   await press('button', /CDB . Tesouro Direto/);

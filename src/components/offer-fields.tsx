@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -20,6 +21,7 @@ interface OfferFieldsProps {
 /** The prices and the number of installments of an offer. */
 export function OfferFields({ offer, onChange, currency, errors = {} }: OfferFieldsProps) {
   const { t } = useTranslation();
+  const [typingTotal, setTypingTotal] = useState(false);
   const symbol = currencySymbol(currency);
   const errorText = (field: keyof OfferForm) =>
     errors[field] && t(`input.errors.${errors[field]}`);
@@ -44,9 +46,12 @@ export function OfferFields({ offer, onChange, currency, errors = {} }: OfferFie
           placeholder={formatNumber(0)}
           hint={t('input.totalInstallmentHint')}
           error={errorText('totalInstallment')}
+          onFocus={() => setTypingTotal(true)}
+          onBlur={() => setTypingTotal(false)}
         />
         <View accessibilityLiveRegion="polite">
-          {isTotalBelowCash(offer) ? (
+          {/* Not while typing, because the first digits are always below the cash price. */}
+          {isTotalBelowCash(offer) && !typingTotal ? (
             <View style={{ marginTop: Spacing.two }}>
               <Notice text={t('input.totalBelowCash')} tone="warning" />
             </View>
