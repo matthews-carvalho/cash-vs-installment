@@ -20,7 +20,8 @@ export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
   const { fontScale, width } = useWindowDimensions();
   // Labels grow with the system's text size until the longest one fills its quarter of the screen.
-  const labelScale = Math.min(fontScale, width / TABS.length / 68);
+  // The width is 0 while the web pages are being built.
+  const labelScale = Math.min(fontScale, Math.max(1, width / TABS.length / 68));
 
   return (
     <Tabs
