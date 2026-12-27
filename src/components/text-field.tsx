@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
@@ -5,6 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from './themed-text';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
+  ref?: Ref<TextInput>;
   label: string;
   /** Leading symbol shown inside the field, e.g. a currency symbol. */
   prefix?: string;

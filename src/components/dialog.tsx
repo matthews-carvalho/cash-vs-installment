@@ -9,14 +9,23 @@ interface DialogProps extends PropsWithChildren {
   visible: boolean;
   title: string;
   onClose: () => void;
+  /** Called when the window is open. */
+  onShow?: () => void;
 }
 
 /** A centered window that moves out of the keyboard's way. Tapping outside closes it. */
-export function Dialog({ visible, title, onClose, children }: DialogProps) {
+export function Dialog({ visible, title, onClose, onShow, children }: DialogProps) {
   const theme = useTheme();
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType="fade"
+      onRequestClose={onClose}
+      onShow={onShow}>
       <KeyboardAvoidingView behavior="padding" style={styles.container}>
         <Pressable
           style={[StyleSheet.absoluteFill, styles.backdrop]}

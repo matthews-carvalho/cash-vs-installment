@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Platform, type TextInput } from 'react-native';
 
 import { Button } from './button';
 import { Dialog } from './dialog';
@@ -17,6 +18,12 @@ export function SaveDialog({ onSave, onCancel }: SaveDialogProps) {
   const [name, setName] = useState('');
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const field = useRef<TextInput>(null);
+
+  // Android ignores a request for the keyboard until the new window has the focus.
+  const focusOnAndroid = () => {
+    if (Platform.OS === 'android') setTimeout(() => field.current?.focus(), 150);
+  };
 
   const submit = async () => {
     if (saving) return; // a double tap must not save twice
@@ -32,8 +39,13 @@ export function SaveDialog({ onSave, onCancel }: SaveDialogProps) {
   };
 
   return (
-    <Dialog visible title={t('results.saveTitle')} onClose={onCancel}>
+    <Dialog
+      visible
+      title={t('results.saveTitle')}
+      onClose={onCancel}
+      onShow={focusOnAndroid}>
       <TextField
+        ref={field}
         label={t('results.saveName')}
         value={name}
         onChangeText={(text) => {
@@ -43,7 +55,7 @@ export function SaveDialog({ onSave, onCancel }: SaveDialogProps) {
         placeholder={t('results.saveNamePlaceholder')}
         error={error}
         maxLength={80}
-        autoFocus
+        autoFocus={Platform.OS !== 'android'}
         onSubmitEditing={submit}
       />
       <Button title={t('common.save')} loading={saving} onPress={submit} />
