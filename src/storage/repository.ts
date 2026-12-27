@@ -11,11 +11,16 @@ import { toIsoDate } from '@/utils/date';
 const HISTORY_KEY = 'cvi:history';
 const CURRENT_KEY = 'cvi:current';
 
+/** All saved calculations, newest first. The list is empty if the device can't read them. */
+export function loadHistory(): Promise<SavedCalculation[]> {
+  return readHistory().catch(() => []);
+}
+
 /**
- * Loads all saved calculations, newest first. Missing or corrupt data gives a shorter list
- * instead of an error (NFR-10).
+ * Missing or corrupt data gives a shorter list instead of an error (NFR-10). A failed read does
+ * give an error, because taking it for an empty history would make the next save replace it.
  */
-export async function loadHistory(): Promise<SavedCalculation[]> {
+async function readHistory(): Promise<SavedCalculation[]> {
   const stored = await read(HISTORY_KEY);
   if (!Array.isArray(stored)) return [];
   return stored
@@ -45,19 +50,23 @@ export function deleteCalculation(id: string): Promise<void> {
 }
 
 export function clearHistory(): Promise<void> {
-  return changeHistory(() => []);
+  return afterLastChange(() => AsyncStorage.removeItem(HISTORY_KEY));
+}
+
+function changeHistory(
+  change: (entries: SavedCalculation[]) => SavedCalculation[],
+): Promise<void> {
+  return afterLastChange(async () => {
+    const entries = change(await readHistory());
+    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
+  });
 }
 
 let lastChange: Promise<unknown> = Promise.resolve();
 
 /** Changes run one after the other, so that two quick ones can't overwrite each other. */
-function changeHistory(
-  change: (entries: SavedCalculation[]) => SavedCalculation[],
-): Promise<void> {
-  const next = lastChange.then(async () => {
-    const entries = change(await loadHistory());
-    await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
-  });
+function afterLastChange(change: () => Promise<void>): Promise<void> {
+  const next = lastChange.then(change);
   lastChange = next.catch(() => {});
   return next;
 }
@@ -75,13 +84,15 @@ export async function saveCurrent(calculation: Calculation): Promise<void> {
 }
 
 export async function loadCurrent(): Promise<Calculation | null> {
-  const stored = await read(CURRENT_KEY);
+  const stored = await read(CURRENT_KEY).catch(() => null);
   return isCalculation(stored) ? stored : null;
 }
 
+/** Gives `null` for missing or corrupt data. Rejects if the device can't read it. */
 async function read(key: string): Promise<unknown> {
+  const stored = await AsyncStorage.getItem(key);
   try {
-    return JSON.parse((await AsyncStorage.getItem(key)) ?? 'null');
+    return JSON.parse(stored ?? 'null');
   } catch {
     return null;
   }

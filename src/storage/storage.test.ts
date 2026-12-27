@@ -67,6 +67,15 @@ describe('history', () => {
     expect((await loadHistory()).map((entry) => entry.name)).toEqual(['kept']);
   });
 
+  it('never replaces the history after a failed read', async () => {
+    await addCalculation(CALCULATION, 'old');
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('busy'));
+    expect(await loadHistory()).toEqual([]);
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('busy'));
+    await expect(addCalculation(CALCULATION, 'new')).rejects.toThrow('busy');
+    expect((await loadHistory()).map((entry) => entry.name)).toEqual(['old']);
+  });
+
   it.each(['not json', '{}', 'null', '42'])('recovers from corrupt data: %s', async (raw) => {
     await store(raw);
     expect(await loadHistory()).toEqual([]);
