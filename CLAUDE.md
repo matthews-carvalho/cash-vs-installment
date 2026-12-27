@@ -100,6 +100,10 @@ result read-only or load it back into the form.
   keyboard over the app, and a plain `ScrollView` would hide the lower fields behind it.
 - **`withPageTitle` must return the same structure on every render**, or React rebuilds the
   screen and loses its state.
+- **Web pages are built ahead of time on a screen of width 0**, and browsers keep the styles
+  they get. A size that depends on the window width must also come out right for 0.
+- **Text grows with the system's text size**, up to 2x on Android. Boxes with a fixed size have
+  to allow for it with `fontScale`, as the tab bar and `DetailRows` do.
 - Components are small and presentational; state/persistence lives in screens, context, or
   `storage/`. Files are kebab-case; the `@/` alias maps to `src/`.
 
