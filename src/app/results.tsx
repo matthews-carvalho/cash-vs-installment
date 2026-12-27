@@ -247,7 +247,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.four,
   },
-  shared: { gap: Spacing.three },
+  // The padding is the margin of the image. On screen, the negative margin cancels it.
+  shared: { gap: Spacing.three, padding: Spacing.three, margin: -Spacing.three },
   disclaimer: { textAlign: 'center' },
   actions: { gap: Spacing.two },
   status: { textAlign: 'center', padding: Spacing.two },

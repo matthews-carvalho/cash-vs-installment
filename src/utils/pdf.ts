@@ -81,8 +81,10 @@ class Writer {
 
   private font = (bold?: boolean) => (bold ? this.bold : this.regular);
 
+  /** Letter by letter, because pdf-lib measures with kerning but draws without it. */
   private widthOf(text: string, size: number, bold?: boolean) {
-    return this.font(bold).widthOfTextAtSize(text, size);
+    const font = this.font(bold);
+    return [...text].reduce((width, letter) => width + font.widthOfTextAtSize(letter, size), 0);
   }
 
   private reserve(height: number) {
