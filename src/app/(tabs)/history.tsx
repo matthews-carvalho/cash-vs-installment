@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -16,6 +16,7 @@ import { Collapsible } from '@/components/ui/collapsible';
 import { Spacing } from '@/constants/theme';
 import { useCalculator } from '@/context/calculator-context';
 import type { CurrencyCode, Decision, SavedCalculation } from '@/core/types';
+import { useKeyboardSpace } from '@/hooks/use-keyboard-space';
 import { useTheme } from '@/hooks/use-theme';
 import { clearHistory, deleteCalculation, loadHistory } from '@/storage/repository';
 import { CURRENCY_CODES } from '@/utils/currencies';
@@ -28,6 +29,10 @@ export default function HistoryScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { load } = useCalculator();
+  const list = useRef<FlatList>(null);
+  const { keyboardHeight, scrollProps } = useKeyboardSpace((offset) =>
+    list.current?.scrollToOffset({ offset }),
+  );
 
   /** `null` until storage has been read. */
   const [entries, setEntries] = useState<SavedCalculation[] | null>(null);
@@ -155,9 +160,14 @@ export default function HistoryScreen() {
   return (
     <>
       <FlatList
+        ref={list}
+        {...scrollProps}
         data={filtered}
         keyExtractor={(entry) => entry.id}
-        contentContainerStyle={screenStyles.content}
+        contentContainerStyle={[
+          screenStyles.content,
+          { paddingBottom: Spacing.four + keyboardHeight },
+        ]}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         renderItem={({ item }) => (
