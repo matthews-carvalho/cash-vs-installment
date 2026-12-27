@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DateField } from '@/components/date-field';
 import { HistoryItem } from '@/components/history-item';
+import { IconButton } from '@/components/icon-button';
 import { OptionChips } from '@/components/option-chips';
 import { screenStyles } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -88,13 +89,12 @@ export default function HistoryScreen() {
           style={[styles.searchInput, { color: theme.text }]}
         />
         {query ? (
-          <Pressable
+          <IconButton
+            name="close"
+            label={t('history.clearSearch')}
+            color={theme.textSecondary}
             onPress={() => setQuery('')}
-            accessibilityRole="button"
-            accessibilityLabel={t('history.clearSearch')}
-            style={styles.clearSearch}>
-            <AppIcon name="close" color={theme.textSecondary} />
-          </Pressable>
+          />
         ) : null}
       </View>
 
@@ -222,7 +222,6 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   searchInput: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: Spacing.two },
-  clearSearch: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
   dates: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   date: { flexGrow: 1, flexBasis: 130 },
   activeFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

@@ -20,6 +20,7 @@ export const Icons = {
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
   chevronDown: { ios: 'chevron.down', android: 'keyboard_arrow_down', web: 'keyboard_arrow_down' },
   chevronUp: { ios: 'chevron.up', android: 'keyboard_arrow_up', web: 'keyboard_arrow_up' },
+  back: { ios: 'chevron.backward', android: 'arrow_back', web: 'arrow_back' },
   add: { ios: 'plus', android: 'add', web: 'add' },
   edit: { ios: 'pencil', android: 'edit', web: 'edit' },
   warning: { ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' },

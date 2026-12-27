@@ -1,8 +1,10 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useTranslation } from 'react-i18next';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { IconButton } from '@/components/icon-button';
 import { CalculatorProvider } from '@/context/calculator-context';
 import { SettingsProvider, useSettings } from '@/context/settings-context';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,7 +13,13 @@ import '@/i18n';
 /** Opening another screen directly, e.g. by reloading the page, still leaves the tabs below it. */
 export const unstable_settings = { anchor: '(tabs)' };
 
+function BackButton() {
+  const { t } = useTranslation();
+  return <IconButton name="back" label={t('common.back')} onPress={() => router.back()} />;
+}
+
 function RootNavigator() {
+  const { t } = useTranslation();
   const { hydrated, resolvedScheme } = useSettings();
   const theme = useTheme();
   const isDark = resolvedScheme === 'dark';
@@ -36,7 +44,14 @@ function RootNavigator() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="results" />
+        <Stack.Screen
+          name="results"
+          options={{
+            headerBackTitle: t('common.back'),
+            // The default one on the web is small, and its label is in English.
+            headerLeft: Platform.OS === 'web' ? BackButton : undefined,
+          }}
+        />
       </Stack>
     </ThemeProvider>
   );

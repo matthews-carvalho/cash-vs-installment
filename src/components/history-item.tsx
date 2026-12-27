@@ -11,7 +11,8 @@ import type { SavedCalculation } from '@/core/types';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency, formatDateTime } from '@/utils/format';
 import { offerName } from '@/utils/report';
-import { AppIcon, type IconName } from './app-icon';
+import { AppIcon } from './app-icon';
+import { IconButton } from './icon-button';
 import { ThemedText } from './themed-text';
 
 interface HistoryItemProps {
@@ -98,28 +99,6 @@ function resultText(
   return `${t('comparison.bestOffer', { store })} · ${t('history.savings', { amount })}`;
 }
 
-function IconButton({
-  name,
-  label,
-  onPress,
-  color,
-}: {
-  name: IconName;
-  label: string;
-  onPress: () => void;
-  color?: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-      <AppIcon name={name} size={22} color={color} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   swipe: {
     justifyContent: 'center',
@@ -137,6 +116,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
   },
-  actions: { justifyContent: 'center', paddingRight: Spacing.one },
-  iconButton: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
+  actions: { justifyContent: 'center' },
 });

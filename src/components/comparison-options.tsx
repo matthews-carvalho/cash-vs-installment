@@ -95,7 +95,8 @@ const styles = StyleSheet.create({
   offer: { borderWidth: 1, borderRadius: 14, padding: Spacing.three, gap: Spacing.two },
   pressed: { opacity: 0.8 },
   store: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  name: { flex: 1 },
+  // Without the minimum, a long word pushes the row out of a narrow browser window.
+  name: { flex: 1, minWidth: 0 },
   option: { borderWidth: 1, borderRadius: 12, padding: Spacing.two, gap: Spacing.one },
   way: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   best: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
