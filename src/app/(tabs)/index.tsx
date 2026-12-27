@@ -1,164 +1,196 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Card } from '@/components/card';
+import { InvestmentFields } from '@/components/investment-fields';
 import { NumericField } from '@/components/numeric-field';
+import { OfferFields, PaymentFields } from '@/components/offer-fields';
 import { OptionChips } from '@/components/option-chips';
+import { Screen } from '@/components/screen';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Collapsible } from '@/components/ui/collapsible';
+import { Spacing } from '@/constants/theme';
+import { useCalculator } from '@/context/calculator-context';
 import { useSettings } from '@/context/settings-context';
-import type { CurrencyCode } from '@/core/types';
-import { FieldErrors, RawForm, validateForm } from '@/core/validate';
-import { useTheme } from '@/hooks/use-theme';
-import { CURRENCIES, CURRENCY_CODES } from '@/utils/currencies';
-
-const EMPTY_FORM: RawForm = {
-  cashPrice: '',
-  totalInstallment: '',
-  numberOfMonths: '',
-  yearlyRate: '',
-};
+import {
+  addOffer,
+  changeCountry,
+  changeCurrency,
+  changeOffer,
+  removeOffer,
+  type CalcForm,
+  type OfferForm,
+} from '@/core/form';
+import { EURO_COUNTRIES, countryOf } from '@/core/tax-rules';
+import { hasErrors, type Section } from '@/core/validate';
+import { CURRENCY_CODES } from '@/utils/currencies';
+import { currencySymbol, formatCurrency, formatNumber } from '@/utils/format';
+import { parseDecimal } from '@/utils/parse';
 
 export default function InputScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const { settings, hydrated } = useSettings();
-  const params = useLocalSearchParams<{
-    cash?: string;
-    total?: string;
-    months?: string;
-    rate?: string;
-    currency?: string;
-    prefill?: string;
-  }>();
+  const { settings } = useSettings();
+  const { form, setForm, errors, isOpen, toggle, calculate, reset } = useCalculator();
+  const { currency, country, offers } = form;
+  const comparing = offers.length === 2;
 
-  const [form, setForm] = useState<RawForm>(EMPTY_FORM);
-  const [currency, setCurrency] = useState<CurrencyCode>(settings.defaultCurrency);
-  const [errors, setErrors] = useState<FieldErrors>({});
-
-  // Apply the persisted default currency once settings are hydrated.
-  useEffect(() => {
-    if (hydrated) setCurrency(settings.defaultCurrency);
-  }, [hydrated, settings.defaultCurrency]);
-
-  // Prefill when loaded from a saved calculation ("Edit values" in history).
-  useEffect(() => {
-    if (!params.prefill) return;
-    setForm({
-      cashPrice: params.cash ?? '',
-      totalInstallment: params.total ?? '',
-      numberOfMonths: params.months ?? '',
-      yearlyRate: params.rate ? String(Number(params.rate) * 100) : '',
-    });
-    if (params.currency && CURRENCY_CODES.includes(params.currency as CurrencyCode)) {
-      setCurrency(params.currency as CurrencyCode);
-    }
-    setErrors({});
-  }, [params.prefill]);
-
-  const update = (field: keyof RawForm) => (text: string) => {
-    setForm((prev) => ({ ...prev, [field]: text }));
-    setErrors((prev) => ({ ...prev, [field]: undefined }));
+  /** Fixes one field, so the errors of the others stay. */
+  const change = (patch: Partial<CalcForm>) => setForm({ ...form, ...patch }, { keepErrors: true });
+  const changeOfferAt = (index: number) => (patch: Partial<OfferForm>) =>
+    setForm(changeOffer(form, index, patch), { keepErrors: true });
+  const paymentSummary = (offer: OfferForm) => {
+    const downPayment = parseDecimal(offer.downPayment);
+    return [
+      downPayment
+        ? t('input.downPaymentOf', { amount: formatCurrency(downPayment, currency) })
+        : t('input.noDownPayment'),
+      t(`input.firstPaymentSummary.${offer.firstPaymentAtPurchase ? 'atPurchase' : 'in30Days'}`),
+    ].join(', ');
   };
+  const investmentSummary = country
+    ? t(`investments.${country}.${form.investment}`)
+    : t('input.chooseCountryFirst');
 
-  const onCalculate = () => {
-    const { input, errors: validationErrors } = validateForm(form);
-    if (!input) {
-      setErrors(validationErrors);
-      return;
-    }
-    router.push({
-      pathname: '/results',
-      params: {
-        cash: String(input.cashPrice),
-        total: String(input.totalInstallment),
-        months: String(input.numberOfMonths),
-        rate: String(input.yearlyInterestRate),
-        currency,
-      },
-    });
-  };
-
-  const onReset = () => {
-    setForm(EMPTY_FORM);
-    setErrors({});
-  };
-
-  const symbol = CURRENCIES[currency].symbol;
-  const errorText = (field: keyof RawForm) =>
-    errors[field] ? t(`input.errors.${errors[field]}`) : undefined;
+  const investmentFields = country ? (
+    <InvestmentFields
+      country={country}
+      investment={form.investment}
+      taxes={form.taxes}
+      errors={errors.taxes}
+      onChangeInvestment={(investment) => change({ investment })}
+      onChangeTaxes={(taxes) => change({ taxes })}
+    />
+  ) : (
+    <ThemedText type="small" themeColor="textSecondary">
+      {t('input.chooseCountryFirst')}
+    </ThemedText>
+  );
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled">
-        <ThemedText type="default" themeColor="textSecondary" style={styles.subtitle}>
-          {t('input.subtitle')}
-        </ThemedText>
+    <Screen>
+      <ThemedText themeColor="textSecondary">{t('input.subtitle')}</ThemedText>
 
+      <OptionChips
+        label={t('input.currency')}
+        value={currency}
+        onChange={(next) => setForm(changeCurrency(form, next, settings))}
+        options={CURRENCY_CODES.map((code) => {
+          const symbol = currencySymbol(code);
+          return { value: code, label: symbol === code ? code : `${symbol} ${code}` };
+        })}
+        hint={t('input.currencyHint')}
+      />
+      {countryOf(currency) === null ? (
         <OptionChips
-          label={t('input.currency')}
-          options={CURRENCY_CODES.map((c) => ({ value: c, label: `${CURRENCIES[c].symbol} ${c}` }))}
-          value={currency}
-          onChange={setCurrency}
+          label={t('input.country')}
+          value={country}
+          onChange={(next) =>
+            setForm(changeCountry(form, next, settings), { keepErrors: country === null })
+          }
+          options={EURO_COUNTRIES.map((code) => ({ value: code, label: t(`countries.${code}`) }))}
+          hint={t('input.countryHint')}
+          error={errors.country && t(`input.errors.${errors.country}`)}
         />
+      ) : null}
 
-        <NumericField
-          label={t('input.cashPrice')}
-          value={form.cashPrice}
-          onChangeText={update('cashPrice')}
-          prefix={symbol}
-          placeholder="0,00"
-          error={errorText('cashPrice')}
-        />
-        <NumericField
-          label={t('input.totalInstallment')}
-          value={form.totalInstallment}
-          onChangeText={update('totalInstallment')}
-          prefix={symbol}
-          placeholder="0,00"
-          error={errorText('totalInstallment')}
-        />
-        <NumericField
-          label={t('input.numberOfMonths')}
-          value={form.numberOfMonths}
-          onChangeText={update('numberOfMonths')}
-          keyboardType="number-pad"
-          placeholder="12"
-          error={errorText('numberOfMonths')}
-        />
-        <NumericField
-          label={t('input.yearlyRate')}
-          value={form.yearlyRate}
-          onChangeText={update('yearlyRate')}
-          suffix="%"
-          placeholder="14,75"
-          hint={t('input.yearlyRateHint')}
-          error={errorText('yearlyRate')}
-        />
+      {offers.map((offer, index) => {
+        const fields = {
+          offer,
+          currency,
+          onChange: changeOfferAt(index),
+          errors: errors.offers[index],
+        };
+        const section: Section = index === 0 ? 'offer0' : 'offer1';
+        if (!comparing) return <OfferFields key={index} {...fields} />;
+        return (
+          <Card key={index}>
+            <ThemedText type="heading" accessibilityRole="header">
+              {t('input.offer', { letter: 'AB'[index] })}
+            </ThemedText>
+            <TextField
+              label={t('input.store')}
+              value={offer.store}
+              onChangeText={(store) => fields.onChange({ store })}
+              placeholder={t('input.storePlaceholder')}
+              maxLength={40}
+            />
+            <OfferFields {...fields} />
+            <Collapsible
+              title={t('input.paymentOptions')}
+              summary={paymentSummary(offer)}
+              open={isOpen(section)}
+              onToggle={() => toggle(section)}>
+              <PaymentFields {...fields} />
+            </Collapsible>
+            {index === 1 ? (
+              <Button
+                title={t('input.removeOffer')}
+                icon="trash"
+                variant="ghost"
+                onPress={() => setForm(removeOffer(form))}
+              />
+            ) : null}
+          </Card>
+        );
+      })}
 
-        <View style={styles.actions}>
-          <Button title={t('common.calculate')} icon="calculator" onPress={onCalculate} />
-          <Button title={t('common.reset')} variant="ghost" onPress={onReset} />
+      <NumericField
+        label={t('input.yearlyRate')}
+        value={form.yearlyRate}
+        onChangeText={(yearlyRate) => change({ yearlyRate })}
+        suffix="%"
+        placeholder={formatNumber(0)}
+        hint={t(`input.rateHints.${currency}`)}
+        error={errors.yearlyRate && t(`input.errors.${errors.yearlyRate}`)}
+      />
+
+      <Collapsible
+        title={t(comparing ? 'input.investment' : 'input.advanced')}
+        summary={
+          comparing ? investmentSummary : `${paymentSummary(offers[0])}, ${investmentSummary}`
+        }
+        open={isOpen('advanced')}
+        onToggle={() => toggle('advanced')}>
+        {comparing ? null : (
+          <PaymentFields
+            offer={offers[0]}
+            currency={currency}
+            onChange={changeOfferAt(0)}
+            errors={errors.offers[0]}
+          />
+        )}
+        {investmentFields}
+      </Collapsible>
+
+      <View style={{ gap: Spacing.two }}>
+        {comparing ? null : (
+          <Button
+            title={t('input.compare')}
+            icon="add"
+            variant="secondary"
+            onPress={() => setForm(addOffer(form))}
+          />
+        )}
+        <Button
+          title={t('common.calculate')}
+          icon="calculator"
+          onPress={() => {
+            if (calculate()) router.push('/results');
+          }}
+        />
+        {/* The fields in question may be above, out of sight. */}
+        <View accessibilityLiveRegion="polite">
+          {hasErrors(errors) ? (
+            <ThemedText type="smallBold" themeColor="danger" style={{ textAlign: 'center' }}>
+              {t('input.checkFields')}
+            </ThemedText>
+          ) : null}
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Button title={t('common.reset')} variant="ghost" onPress={reset} />
+      </View>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  subtitle: { marginBottom: Spacing.one },
-  actions: { gap: Spacing.two, marginTop: Spacing.two },
-});

@@ -1,191 +1,254 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
-import { AmortizationTable } from '@/components/amortization-table';
 import { Button } from '@/components/button';
-import { PromptDialog } from '@/components/prompt-dialog';
-import { SummaryCard } from '@/components/summary-card';
+import { ComparisonOptions } from '@/components/comparison-options';
+import { InputsCard } from '@/components/inputs-card';
+import { Notice } from '@/components/notice';
+import { AmortizationSection, OfferResultCard, TaxLine } from '@/components/offer-result';
+import { ResultCard } from '@/components/result-card';
+import { SaveDialog } from '@/components/save-dialog';
+import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Collapsible } from '@/components/ui/collapsible';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { calculate } from '@/core/calc';
-import type { CurrencyCode } from '@/core/types';
+import { Spacing } from '@/constants/theme';
+import { useCalculator } from '@/context/calculator-context';
+import { evaluateComparison, evaluateOffer, isComparison } from '@/core/evaluate';
+import type { Calculation, SavedCalculation } from '@/core/types';
+import type { Section } from '@/core/validate';
 import { useTheme } from '@/hooks/use-theme';
-import { addCalculation } from '@/storage/repository';
-import { isCurrencyCode } from '@/utils/currencies';
-import { exportPdf, shareSummaryPng } from '@/utils/export';
+import { addCalculation, findCalculation } from '@/storage/repository';
+import { exportPdf, shareImage } from '@/utils/export';
+import { formatDateTime } from '@/utils/format';
+import { comparisonHeadline, noticesOf, offerName } from '@/utils/report';
 
+/**
+ * Shows the current calculation or, with `id`, a saved one in read-only mode. `offer` opens one
+ * offer of a comparison on its own.
+ */
 export default function ResultsScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const params = useLocalSearchParams<{
-    cash: string;
-    total: string;
-    months: string;
-    rate: string;
-    currency: string;
-    name?: string;
-    readOnly?: string;
-  }>();
+  const { id, offer } = useLocalSearchParams<{ id?: string; offer?: '0' | '1' }>();
+  const { current } = useCalculator();
+  const [saved, setSaved] = useState<SavedCalculation | null>();
 
-  const cashPrice = Number(params.cash);
-  const totalInstallment = Number(params.total);
-  const numberOfMonths = Number(params.months);
-  const yearlyInterestRate = Number(params.rate);
-  const currency: CurrencyCode = isCurrencyCode(params.currency) ? params.currency : 'BRL';
-  const readOnly = params.readOnly === '1';
+  useEffect(() => {
+    if (id) findCalculation(id).then(setSaved);
+  }, [id]);
 
-  const valid =
-    [cashPrice, totalInstallment, numberOfMonths, yearlyInterestRate].every(Number.isFinite) &&
-    cashPrice > 0 &&
-    totalInstallment > 0 &&
-    numberOfMonths >= 2;
-
-  const result = useMemo(
-    () =>
-      valid
-        ? calculate({ cashPrice, totalInstallment, numberOfMonths, yearlyInterestRate })
-        : null,
-    [valid, cashPrice, totalInstallment, numberOfMonths, yearlyInterestRate],
-  );
-
-  const [saveVisible, setSaveVisible] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const summaryRef = useRef<View>(null);
-
-  const inputs = { cashPrice, totalInstallment, numberOfMonths, yearlyInterestRate };
-
-  const onShare = async () => {
-    if (!result) return;
-    try {
-      await shareSummaryPng(summaryRef);
-    } catch {
-      // User dismissed the share sheet or capture failed — nothing to do.
-    }
-  };
-
-  const onExport = async () => {
-    if (!result) return;
-    try {
-      await exportPdf({ name: params.name, result, currency, inputs });
-    } catch {
-      // Export cancelled or unavailable.
-    }
-  };
-
-  const onSave = async (name: string) => {
-    if (!result) return;
-    await addCalculation({
-      name,
-      currency,
-      cashPrice,
-      totalInstallment,
-      numberOfMonths,
-      yearlyInterestRate,
-      decision: result.decision,
-      netAdvantage: result.netAdvantage,
-    });
-    setSaveVisible(false);
-    setSaved(true);
-  };
-
-  const headerTitle = readOnly && params.name ? params.name : t('results.title');
-
-  if (!result) {
+  const source = id ? saved : current;
+  if (!source) {
     return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
+      <View style={styles.empty}>
         <Stack.Screen options={{ title: t('results.title') }} />
-        <ThemedText type="default" themeColor="textSecondary">
-          {t('input.errors.invalidNumber')}
-        </ThemedText>
-        <Button title={t('common.newCalculation')} onPress={() => router.back()} />
+        {source === undefined ? (
+          <ActivityIndicator />
+        ) : (
+          <>
+            <ThemedText themeColor="textSecondary">{t('results.none')}</ThemedText>
+            <Button title={t('common.newCalculation')} onPress={() => router.dismissTo('/')} />
+          </>
+        )}
       </View>
     );
   }
 
+  const index = Number(offer);
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <Stack.Screen options={{ title: headerTitle, headerTintColor: theme.text }} />
-      <ScrollView contentContainerStyle={styles.content}>
-        {readOnly ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('results.readOnlyBadge')}
+    <Results
+      source={source}
+      offerIndex={isComparison(source) && source.offers[index] ? index : undefined}
+      saved={id ? (saved ?? undefined) : undefined}
+    />
+  );
+}
+
+interface ResultsProps {
+  /** The whole calculation, which "edit" loads into the form. */
+  source: Calculation;
+  /** Shows only this offer of a comparison. */
+  offerIndex?: number;
+  /** Set in read-only mode. */
+  saved?: SavedCalculation;
+}
+
+function Results({ source, offerIndex, saved }: ResultsProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { load } = useCalculator();
+  const [saving, setSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  const shareRef = useRef<View>(null);
+
+  const opened = offerIndex === undefined ? null : source.offers[offerIndex];
+  const calculation = opened ? { ...source, offers: [opened] } : source;
+  const comparison = isComparison(calculation) ? evaluateComparison(calculation) : null;
+  const result = comparison ? null : evaluateOffer(calculation);
+  const name = [saved?.name, opened && offerName(opened, offerIndex!)].filter(Boolean).join(', ');
+
+  const backToForm = (openSections: Section[]) => {
+    load(source, openSections);
+    router.dismissTo('/');
+  };
+  const save = async (newName: string) => {
+    try {
+      await addCalculation(calculation, newName);
+    } catch {
+      return false;
+    }
+    setSaving(false);
+    setIsSaved(true);
+    return true;
+  };
+  const run = (action: () => Promise<void>) => async () => {
+    setExportFailed(false);
+    try {
+      await action();
+    } catch (error) {
+      console.error(error);
+      setExportFailed(true);
+    }
+  };
+  const onChangeTax = saved ? undefined : () => backToForm(['advanced']);
+
+  return (
+    <Screen hasTabBar={false}>
+      <Stack.Screen
+        options={{ title: name || t(comparison ? 'comparison.title' : 'results.title') }}
+      />
+      {saved ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('results.readOnly', { date: formatDateTime(saved.savedAt) })}
+        </ThemedText>
+      ) : null}
+
+      {/* This part is also the shared image, so it holds everything the image needs. */}
+      <View
+        ref={shareRef}
+        collapsable={false}
+        style={[styles.shared, { backgroundColor: theme.background }]}>
+        {comparison ? (
+          <ComparisonCard
+            calculation={calculation}
+            comparison={comparison}
+            onChangeTax={onChangeTax}
+          />
+        ) : null}
+        {result ? (
+          <OfferResultCard calculation={calculation} result={result} onChangeTax={onChangeTax} />
+        ) : null}
+        {noticesOf(calculation, comparison ?? result!).map((notice) => (
+          <Notice key={notice.text} {...notice} />
+        ))}
+        {comparison ? (
+          <ComparisonOptions
+            calculation={calculation}
+            comparison={comparison}
+            onOpenOffer={(index) =>
+              router.push({
+                pathname: '/results',
+                params: { offer: String(index), ...(saved && { id: saved.id }) },
+              })
+            }
+          />
+        ) : null}
+        <InputsCard calculation={calculation} />
+        <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
+          {t('common.appName')}
+          {'\n'}
+          {t('common.estimateOnly')}
+        </ThemedText>
+      </View>
+
+      {result ? <AmortizationSection calculation={calculation} result={result} /> : null}
+
+      <View style={styles.actions}>
+        {saved ? null : isSaved ? (
+          <ThemedText
+            type="smallBold"
+            themeColor="success"
+            style={styles.status}
+            accessibilityLiveRegion="polite">
+            {t('results.saved')}
+          </ThemedText>
+        ) : (
+          <Button title={t('common.save')} icon="save" onPress={() => setSaving(true)} />
+        )}
+        {exportFailed ? (
+          <ThemedText
+            type="smallBold"
+            themeColor="danger"
+            style={styles.status}
+            accessibilityLiveRegion="polite">
+            {t('results.exportFailed')}
           </ThemedText>
         ) : null}
-
-        <View ref={summaryRef} collapsable={false} style={{ backgroundColor: theme.background }}>
-          <SummaryCard result={result} currency={currency} />
-        </View>
-
-        <Collapsible title={t('results.amortizationTitle')}>
-          <AmortizationTable rows={result.amortization} currency={currency} />
-        </Collapsible>
-
-        <View style={styles.actions}>
-          {!readOnly &&
-            (saved ? (
-              <ThemedText type="smallBold" themeColor="success" style={styles.savedNote}>
-                {t('results.saved')}
-              </ThemedText>
-            ) : (
-              <Button title={t('common.save')} icon="save" onPress={() => setSaveVisible(true)} />
-            ))}
-          <View style={styles.shareRow}>
-            {Platform.OS !== 'web' && (
-              <Button
-                title={t('common.share')}
-                icon="share"
-                variant="secondary"
-                onPress={onShare}
-                style={styles.flexBtn}
-              />
-            )}
-            <Button
-              title={t('common.export')}
-              icon="export"
-              variant="secondary"
-              onPress={onExport}
-              style={styles.flexBtn}
-            />
-          </View>
+        <Button
+          title={t(Platform.OS === 'web' ? 'common.downloadImage' : 'common.shareImage')}
+          icon="share"
+          variant="secondary"
+          onPress={run(() => shareImage(shareRef, calculation, name || undefined))}
+        />
+        <Button
+          title={t('common.exportPdf')}
+          icon="export"
+          variant="secondary"
+          onPress={run(() => exportPdf(calculation, name || undefined))}
+        />
+        {saved ? (
           <Button
-            title={t('common.newCalculation')}
-            variant={readOnly ? 'primary' : 'ghost'}
-            onPress={() => router.back()}
+            title={t('common.edit')}
+            icon="edit"
+            variant="secondary"
+            onPress={() => backToForm([])}
           />
-        </View>
-      </ScrollView>
+        ) : null}
+        <Button
+          title={t('common.newCalculation')}
+          variant="ghost"
+          onPress={() => router.dismissTo('/')}
+        />
+      </View>
 
-      <PromptDialog
-        visible={saveVisible}
-        title={t('results.saveTitle')}
-        placeholder={t('results.saveNamePlaceholder')}
-        onSubmit={onSave}
-        onCancel={() => setSaveVisible(false)}
-      />
-    </View>
+      {saving ? <SaveDialog onSave={save} onCancel={() => setSaving(false)} /> : null}
+    </Screen>
+  );
+}
+
+function ComparisonCard({
+  calculation,
+  comparison,
+  onChangeTax,
+}: {
+  calculation: Calculation;
+  comparison: ReturnType<typeof evaluateComparison>;
+  onChangeTax?: () => void;
+}) {
+  const { title, wayToPay, subtitle } = comparisonHeadline(calculation, comparison);
+
+  return (
+    <ResultCard
+      decision={comparison.decision}
+      title={title}
+      detail={wayToPay}
+      subtitle={subtitle}>
+      <TaxLine calculation={calculation} onPress={onChangeTax} />
+    </ResultCard>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.four,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  center: {
+  empty: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.four,
   },
+  shared: { gap: Spacing.three },
+  disclaimer: { textAlign: 'center' },
   actions: { gap: Spacing.two },
-  shareRow: { flexDirection: 'row', gap: Spacing.two },
-  flexBtn: { flex: 1 },
-  savedNote: { textAlign: 'center', paddingVertical: Spacing.three },
+  status: { textAlign: 'center', padding: Spacing.two },
 });

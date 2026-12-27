@@ -1,52 +1,45 @@
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppIcon } from '@/components/app-icon';
+import { AppIcon, type IconName } from '@/components/app-icon';
 import { useTheme } from '@/hooks/use-theme';
+
+const TABS: { name: string; title: string; icon: IconName }[] = [
+  { name: 'index', title: 'tabs.calculator', icon: 'calculator' },
+  { name: 'history', title: 'tabs.history', icon: 'history' },
+  { name: 'settings', title: 'tabs.settings', icon: 'settings' },
+  { name: 'about', title: 'tabs.about', icon: 'about' },
+];
 
 export default function TabsLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { bottom } = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.background, borderTopColor: theme.border },
-        headerStyle: { backgroundColor: theme.background },
-        headerTitleStyle: { color: theme.text },
+        tabBarLabelStyle: { fontSize: 14 },
+        // The default height only has room for tiny labels.
+        tabBarStyle: { height: 40 + 20 * fontScale + bottom },
+        // Icon and label always stacked, also on wide screens.
+        tabBarLabelPosition: 'below-icon',
         headerShadowVisible: false,
-        sceneStyle: { backgroundColor: theme.background },
       }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t('tabs.calculator'),
-          tabBarIcon: ({ color }) => <AppIcon name="calculator" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="history"
-        options={{
-          title: t('tabs.history'),
-          tabBarIcon: ({ color }) => <AppIcon name="history" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: t('tabs.settings'),
-          tabBarIcon: ({ color }) => <AppIcon name="settings" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="about"
-        options={{
-          title: t('tabs.about'),
-          tabBarIcon: ({ color }) => <AppIcon name="about" color={color} />,
-        }}
-      />
+      {TABS.map(({ name, title, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title: t(title),
+            tabBarIcon: ({ color }) => <AppIcon name={icon} color={color} size={24} />,
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
