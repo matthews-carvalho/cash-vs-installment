@@ -1,19 +1,18 @@
 {
   "common": {
     "appName": "Cash vs. Installments",
-    "appTagline": "À vista ou parcelado?",
     "calculate": "Calcular",
     "reset": "Limpar",
     "save": "Salvar",
     "cancel": "Cancelar",
     "delete": "Excluir",
-    "confirm": "Confirmar",
-    "close": "Fechar",
     "newCalculation": "Novo cálculo",
-    "share": "Compartilhar",
-    "export": "Exportar PDF",
+    "shareImage": "Compartilhar imagem",
+    "downloadImage": "Baixar imagem",
+    "exportPdf": "Exportar PDF",
     "edit": "Editar valores",
-    "version": "Versão"
+    "version": "Versão {{version}}",
+    "estimateOnly": "Estimativa apenas, não é recomendação financeira nem tributária."
   },
   "tabs": {
     "calculator": "Calcular",
@@ -21,91 +20,277 @@
     "settings": "Ajustes",
     "about": "Sobre"
   },
+  "countries": {
+    "BR": "Brasil",
+    "US": "Estados Unidos",
+    "GB": "Reino Unido",
+    "AR": "Argentina",
+    "DE": "Alemanha",
+    "FR": "França",
+    "IT": "Itália",
+    "ES": "Espanha",
+    "PT": "Portugal",
+    "IE": "Irlanda",
+    "OTHER_EURO": "Outro país do euro"
+  },
+  "investments": {
+    "BR": {
+      "TAXED": "CDB / Tesouro Direto",
+      "LCI_LCA": "LCI / LCA",
+      "EXEMPT": "Poupança / isento"
+    },
+    "US": {
+      "TAXED": "Poupança ou fundo money market",
+      "GOV_BOND": "Treasury bills",
+      "EXEMPT": "Fundo municipal isento"
+    },
+    "GB": {
+      "TAXED": "Conta poupança",
+      "EXEMPT": "Cash ISA"
+    },
+    "AR": {
+      "EXEMPT": "Plazo fijo ou caja de ahorro em pesos"
+    },
+    "DE": {
+      "TAXED": "Conta poupança (Tagesgeld)"
+    },
+    "FR": {
+      "TAXED": "Conta poupança comum",
+      "EXEMPT": "Livret A, LDDS ou LEP"
+    },
+    "IT": {
+      "TAXED": "Conto deposito",
+      "GOV_BOND": "BOT ou BTP"
+    },
+    "ES": {
+      "TAXED": "Conta remunerada ou depósito"
+    },
+    "PT": {
+      "TAXED": "Depósito a prazo ou Certificados de Aforro"
+    },
+    "IE": {
+      "TAXED": "Conta de depósito",
+      "EXEMPT": "Certificados ou títulos State Savings"
+    },
+    "OTHER_EURO": {
+      "TAXED": "Conta poupança"
+    }
+  },
+  "investmentHints": {
+    "BR": {
+      "TAXED": "Também vale para RDB.",
+      "LCI_LCA": "LCI, LCA, CRI, CRA e LIG emitidas a partir de 2027. As novas LCI e LCA não podem ser resgatadas nos primeiros seis meses, então as primeiras parcelas teriam que sair de outro dinheiro.",
+      "EXEMPT": "Poupança, LCD, debêntures incentivadas e LCI, LCA, CRI, CRA e LIG emitidas até 2026."
+    }
+  },
+  "tax": {
+    "exempt": "sem imposto",
+    "federal": "{{rate}} federal",
+    "state": "{{rate}} estadual",
+    "flat": "{{rate}} de imposto",
+    "holdingPeriod": "IR de {{first}} a {{last}}, conforme o prazo",
+    "aboveAllowance": "{{rate}} sobre os juros acima de {{allowance}} por ano",
+    "bands": "{{first}} a {{last}}, por faixa anual de juros",
+    "stampDuty": "{{rate}} ao ano de imposto de selo sobre o saldo"
+  },
   "input": {
-    "title": "Calcular",
     "subtitle": "Descubra se vale mais a pena pagar à vista ou parcelar.",
+    "currency": "Moeda",
+    "currencyHint": "Escolha a moeda do país onde você paga impostos. Para uma compra no exterior, converta os preços antes.",
+    "country": "País",
+    "countryHint": "Cada país do euro tem o próprio imposto sobre juros.",
+    "offer": "Oferta {{letter}}",
+    "store": "Loja (opcional)",
+    "storePlaceholder": "Ex.: Loja do centro",
     "cashPrice": "Preço à vista",
     "totalInstallment": "Total parcelado",
-    "numberOfMonths": "Número de meses",
-    "yearlyRate": "Taxa de juros anual (%)",
-    "currency": "Moeda",
-    "yearlyRateHint": "Ex.: rendimento da Selic ou CDI, como 14,75",
+    "totalInstallmentHint": "Tudo o que você paga no plano, com a entrada.",
+    "salesTaxHint": "Inclua o sales tax nos dois preços. As etiquetas nos EUA costumam deixá-lo de fora.",
+    "numberOfMonths": "Número de parcelas",
+    "numberOfMonthsHint": "Uma por mês, sem contar a entrada.",
+    "yearlyRate": "Rendimento anual do seu investimento",
+    "rateHints": {
+      "BRL": "Por exemplo, a taxa do CDI ou da Selic.",
+      "USD": "O APY de uma savings account.",
+      "GBP": "O AER de uma savings account.",
+      "EUR": "A taxa efetiva anual (TAE na Espanha, AER na Irlanda).",
+      "ARS": "A TNA de um plazo fijo de 30 dias."
+    },
+    "totalBelowCash": "O total parcelado é menor que o preço à vista. Confira os valores.",
+    "advanced": "Opções avançadas",
+    "paymentOptions": "Entrada e primeira parcela",
+    "downPayment": "Entrada",
+    "downPaymentHint": "Valor pago no dia da compra.",
+    "noDownPayment": "Sem entrada",
+    "downPaymentOf": "Entrada de {{amount}}",
+    "firstPayment": "Primeira parcela",
+    "firstPaymentAtPurchase": "Na compra",
+    "firstPaymentIn30Days": "Em 30 dias",
+    "firstPaymentSummary": {
+      "atPurchase": "primeira parcela na compra",
+      "in30Days": "primeira parcela em 30 dias"
+    },
+    "investment": "Investimento",
+    "chooseCountryFirst": "Escolha o país para ver as opções de investimento.",
+    "federalRate": "Faixa do imposto de renda federal",
+    "stateRate": "Imposto estadual sobre juros",
+    "incomeBand": "Faixa do imposto de renda",
+    "incomeBands": {
+      "BASIC": "Basic",
+      "HIGHER": "Higher",
+      "ADDITIONAL": "Additional"
+    },
+    "churchTax": "Imposto religioso (Kirchensteuer)",
+    "noChurchTax": "Nenhum",
+    "allowanceLeft": {
+      "GB": "Juros isentos que restam no ano (Personal Savings Allowance)",
+      "DE": "Juros isentos que restam no ano (Sparer-Pauschbetrag)"
+    },
+    "allowanceHint": "Se outras aplicações já usam toda a isenção, digite 0.",
+    "customRate": "Imposto sobre juros",
+    "customRateHint": "Digite 0 se o seu país não cobra imposto direto sobre os juros.",
+    "compare": "Comparar com outra oferta",
+    "removeOffer": "Remover oferta B",
+    "checkFields": "Confira os campos em vermelho.",
     "errors": {
       "required": "Campo obrigatório",
+      "countryRequired": "Escolha o país",
       "invalidNumber": "Informe um número válido",
+      "integer": "Informe um número inteiro",
       "positive": "Informe um valor maior que zero",
-      "monthsRange": "Informe um número de meses entre 2 e 360",
-      "integer": "Informe um número inteiro"
+      "notNegative": "Informe zero ou um valor maior",
+      "monthsRange": "Informe um número de 2 a 360",
+      "rateRange": "Informe uma taxa de 0% a 1.000%",
+      "downPaymentRange": "A entrada deve ser menor que o preço à vista e que o total parcelado",
+      "stateRateRange": "Informe uma taxa de 0% a 20%",
+      "customRateRange": "Informe uma taxa de 0% a 100%"
     }
   },
   "results": {
     "title": "Resultado",
+    "none": "Nenhum cálculo para mostrar.",
+    "readOnly": "Cálculo salvo em {{date}}, somente leitura",
+    "calculatedOn": "Calculado em {{date}}",
     "payCash": "Pague à vista",
     "payInstallments": "Pague parcelado",
     "cashSubtitle": "Pagar à vista é mais vantajoso.",
-    "installmentsSubtitle": "Parcelar e investir é mais vantajoso.",
-    "netAdvantage": "Vantagem líquida",
-    "implicitYearly": "Juros anual embutido",
+    "installmentsSubtitle": "Investir o dinheiro e pagar as parcelas é mais vantajoso.",
+    "nearTie": "É praticamente um empate. As duas opções são boas, então escolha a mais simples.",
+    "moneyWarning": "Isso só funciona se você tem o dinheiro hoje e o mantém investido. Se não tem, não compre parcelado.",
+    "netAdvantage": "Vantagem líquida de parcelar",
+    "netAdvantageHint": "Quanto sobra a mais no final, já sem os impostos.",
+    "breakEven": "Taxa de equilíbrio",
+    "breakEvenHint": "Se o seu investimento render mais que isso, parcelar compensa.",
+    "installmentsAlwaysWin": "Parcelar vence com qualquer rendimento",
+    "cashAlwaysWins": "À vista vence com qualquer rendimento",
+    "implicitYearly": "Juros embutidos no parcelamento",
     "extraCost": "Custo extra do parcelamento",
     "monthlyInstallment": "Valor da parcela",
-    "amortizationTitle": "Tabela de amortização",
+    "incomeTaxPaid": "Imposto sobre os rendimentos",
+    "effectiveTaxRate": "Alíquota efetiva",
+    "yearly": "{{rate}} ao ano",
+    "tna": "TNA de {{rate}}",
+    "tea": "TEA de {{rate}}",
+    "taxApplied": "Investimento e imposto",
+    "changeTax": "Alterar investimento e imposto",
+    "inputs": "Dados informados",
+    "amortization": "Tabela de amortização",
+    "valuesIn": "Valores em {{currency}}",
     "colMonth": "Mês",
-    "colInvested": "Investido",
-    "colCoefficient": "Coef.",
+    "colInvested": "Total investido",
+    "colCoefficient": "Coeficiente",
     "colCompound": "Com juros",
+    "colTaxRate": "Alíquota",
+    "colIncomeTax": "Imposto",
+    "colWithdrawal": "Resgate",
     "colPayment": "Parcela",
+    "paidAtPurchase": "Pago no dia da compra",
+    "finalTax": "Imposto no resgate final",
+    "finalBalanceInstallments": "Saldo final parcelando",
+    "finalBalanceCash": "Saldo final à vista",
     "saveTitle": "Salvar cálculo",
+    "saveName": "Nome",
     "saveNamePlaceholder": "Ex.: TV 55 polegadas",
     "saveNameRequired": "Dê um nome para o cálculo",
     "saved": "Cálculo salvo no histórico",
-    "readOnlyBadge": "Somente leitura"
+    "saveFailed": "Não foi possível salvar neste aparelho.",
+    "exportFailed": "Não foi possível criar o arquivo."
+  },
+  "comparison": {
+    "title": "Comparação",
+    "bestOffer": "Melhor oferta: {{store}}",
+    "payCash": "À vista por {{price}}",
+    "savings": "{{savings}} mais barato, em dinheiro de hoje, que o melhor preço de {{store}}.",
+    "sameCost": "As duas ofertas custam o mesmo",
+    "sameCostSubtitle": "Cada uma custa {{cost}} em dinheiro de hoje.",
+    "options": "As quatro opções",
+    "offer": "Oferta",
+    "wayToPay": "Forma de pagar",
+    "totalPaid": "Total pago",
+    "costToday": "Custo hoje",
+    "costTodayHint": "Custo hoje é o preço à vista que deixaria você com o mesmo dinheiro no final.",
+    "cash": "À vista",
+    "installments": "{{count}}x de {{amount}}",
+    "downPayment": "{{amount}} + {{plan}}",
+    "best": "Melhor opção",
+    "openOffer": "Ver resultado completo de {{store}}"
   },
   "history": {
-    "title": "Histórico",
     "empty": "Nenhum cálculo salvo ainda.",
     "emptyFiltered": "Nenhum cálculo corresponde aos filtros.",
     "searchPlaceholder": "Buscar por nome",
+    "clearSearch": "Limpar busca",
     "filters": "Filtros",
     "dateFrom": "De",
     "dateTo": "Até",
+    "datePlaceholder": "dd/mm/aaaa",
+    "invalidDate": "Data inválida",
     "decision": "Decisão",
     "currency": "Moeda",
     "all": "Todas",
-    "allDecisions": "Todas",
+    "from": "De {{date}}",
+    "until": "Até {{date}}",
+    "removeFilter": "Remover filtro: {{filter}}",
     "deleteTitle": "Excluir cálculo",
-    "deleteMessage": "Tem certeza que deseja excluir este cálculo?",
+    "deleteMessage": "Tem certeza que deseja excluir “{{name}}”?",
     "clearAllTitle": "Limpar histórico",
     "clearAllMessage": "Isso excluirá todos os cálculos salvos. Esta ação não pode ser desfeita.",
     "clearAll": "Limpar tudo",
-    "loadIntoForm": "Carregar no formulário"
+    "netAdvantage": "Vantagem de parcelar: {{amount}}",
+    "savings": "Economia de {{amount}}",
+    "editEntry": "Editar valores de {{name}}",
+    "deleteEntry": "Excluir {{name}}"
   },
   "settings": {
-    "title": "Ajustes",
     "defaultCurrency": "Moeda padrão",
-    "defaultCurrencyHint": "Usada para novos cálculos.",
-    "appearance": "Aparência",
+    "defaultCurrencyHint": "Usada em novos cálculos. Os cálculos salvos não mudam.",
+    "defaultEuroCountry": "País padrão para o euro",
+    "countryDefaults": "Padrões das opções avançadas",
+    "countryDefaultsHint": "Preenchem os novos cálculos de cada país.",
     "theme": "Tema",
     "themeSystem": "Sistema",
     "themeLight": "Claro",
     "themeDark": "Escuro",
-    "dataManagement": "Dados",
-    "clearHistory": "Limpar histórico"
+    "data": "Dados",
+    "dataHint": "Seus cálculos e ajustes ficam só neste aparelho.",
+    "clearHistory": "Limpar histórico",
+    "historyCleared": "Histórico limpo"
   },
   "about": {
-    "title": "Sobre",
-    "description": "Cash vs. Installments ajuda você a decidir se vale mais a pena pagar uma compra à vista ou parcelar e investir o valor total. A decisão compara os juros embutidos no parcelamento com o rendimento que o dinheiro renderia se investido.",
-    "methodologyTitle": "Como funciona",
-    "methodology": "O app simula investir o valor total do parcelamento e pagar as parcelas mensalmente a partir desse investimento. Se ao final ainda sobrar mais do que o custo extra do parcelamento, parcelar é vantajoso.",
+    "description": "Cash vs. Installments ajuda você a decidir se vale mais a pena pagar uma compra à vista ou investir o valor total e pagar em parcelas. Também mostra qual de duas lojas tem a melhor oferta para o mesmo produto.",
+    "methodTitle": "Como funciona",
+    "method": "O app simula as duas opções para quem tem o dinheiro hoje. Parcelando, você investe o total e resgata uma parcela por mês. À vista, você paga e investe o que sobra. No dia da última parcela, vence a opção que deixa mais dinheiro, já sem o imposto sobre os rendimentos.",
     "exampleTitle": "Exemplo prático",
-    "exampleIntro": "Compra comum no varejo brasileiro:",
-    "inputsTitle": "Dados de entrada",
-    "intermediatesTitle": "Valores calculados",
-    "firstRowsTitle": "Primeiras linhas da amortização",
+    "exampleIntro": "Uma compra comum no varejo brasileiro, com as opções padrão.",
+    "calculatedTitle": "Valores calculados",
+    "implicitMonthly": "Juros embutidos por mês",
+    "currentMonthly": "Rendimento do investimento por mês",
     "resultTitle": "Resultado",
-    "implicitMonthlyLabel": "Juros mensal embutido",
-    "investmentMonthlyLabel": "Juros mensal do investimento",
-    "exampleDecision": "Decisão",
-    "disclaimerTitle": "Premissas",
-    "disclaimer": "A taxa informada é nominal anual. Não há ajuste por inflação, impostos sobre rendimentos ou conversão cambial entre moedas."
+    "decision": "Decisão",
+    "firstRowsTitle": "Primeiros meses da tabela de amortização",
+    "countriesTitle": "Países atendidos",
+    "taxRulesDate": "Regras de imposto verificadas em {{date}}.",
+    "limitsTitle": "Limites do cálculo",
+    "limits": "O rendimento é considerado constante. Inflação, câmbio e tarifas não entram na conta."
   }
 }

@@ -1,23 +1,15 @@
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
-import { useColorScheme } from 'react-native';
+import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
-import type { CurrencyCode } from '@/core/types';
-import {
-  AppSettings,
-  DEFAULT_SETTINGS,
-  ThemePreference,
-  loadSettings,
-  saveSettings,
-} from '@/storage/settings';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '@/storage/settings';
 
 interface SettingsContextValue {
   settings: AppSettings;
-  /** True once persisted settings have been loaded from storage. */
+  /** True once the stored settings have been loaded. */
   hydrated: boolean;
   /** Effective color scheme after applying the manual override. */
   resolvedScheme: 'light' | 'dark';
-  setThemePreference: (pref: ThemePreference) => void;
-  setDefaultCurrency: (currency: CurrencyCode) => void;
+  update: (patch: Partial<AppSettings>) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
@@ -30,10 +22,9 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let active = true;
     loadSettings().then((loaded) => {
-      if (active) {
-        setSettings(loaded);
-        setHydrated(true);
-      }
+      if (!active) return;
+      setSettings(loaded);
+      setHydrated(true);
     });
     return () => {
       active = false;
@@ -41,46 +32,24 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   }, []);
 
   const update = (patch: Partial<AppSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      saveSettings(next);
-      return next;
-    });
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    saveSettings(next);
   };
 
-  const resolvedScheme: 'light' | 'dark' =
-    settings.themePreference === 'system'
-      ? systemScheme === 'dark'
-        ? 'dark'
-        : 'light'
-      : settings.themePreference;
+  const { themePreference } = settings;
+  const automaticScheme = systemScheme === 'dark' ? 'dark' : 'light';
+  const resolvedScheme = themePreference === 'system' ? automaticScheme : themePreference;
 
-  const value = useMemo<SettingsContextValue>(
-    () => ({
-      settings,
-      hydrated,
-      resolvedScheme,
-      setThemePreference: (pref) => update({ themePreference: pref }),
-      setDefaultCurrency: (currency) => update({ defaultCurrency: currency }),
-    }),
-    [settings, hydrated, resolvedScheme],
+  return (
+    <SettingsContext.Provider value={{ settings, hydrated, resolvedScheme, update }}>
+      {children}
+    </SettingsContext.Provider>
   );
-
-  return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
 
 export function useSettings(): SettingsContextValue {
-  const ctx = useContext(SettingsContext);
-  if (!ctx) {
-    throw new Error('useSettings must be used within a SettingsProvider');
-  }
-  return ctx;
-}
-
-/**
- * Resolved scheme without throwing when no provider is mounted (e.g. in tests
- * or isolated previews). Returns null when unavailable so callers can fall back.
- */
-export function useOptionalResolvedScheme(): 'light' | 'dark' | null {
-  return useContext(SettingsContext)?.resolvedScheme ?? null;
+  const context = useContext(SettingsContext);
+  if (!context) throw new Error('useSettings must be used within a SettingsProvider');
+  return context;
 }
