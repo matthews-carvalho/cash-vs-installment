@@ -1,13 +1,17 @@
 # Cash vs. Installments
 
 A mobile-first financial utility that helps consumers decide whether to **pay cash**
-or **pay in installments** for a purchase. It compares the interest implicitly
-embedded in an installment plan against the compound return the same money would
-earn if invested — and gives a clear recommendation.
+or **pay in installments** for a purchase. It simulates both options for someone who has
+the money today, including the tax on what the money earns meanwhile, and recommends the
+one that leaves more at the end. It can also compare the offers of two stores for the same
+product.
+
+It covers Brazil, the United States, the United Kingdom, Argentina and the euro countries,
+each with its own investments and tax rules.
 
 Built with **Expo (React Native) + Expo Router + TypeScript**. One codebase targets
 Android, iOS, and the web. Fully offline, no account required; all data stays on the
-device. Primary language is Portuguese (pt-BR), with an English bundle ready for v1.1.
+device. Primary language is Portuguese (pt-BR), with an English bundle ready.
 
 ## Requirements
 
@@ -27,10 +31,17 @@ npm run web        # or: npm run android / npm run ios / npm start
 ## Testing
 
 ```bash
-npm test           # Jest — calculation engine unit tests
+npm test           # Jest — engine, form, storage, texts and the main screen flows
 npx tsc --noEmit   # TypeScript type check
-npx expo export --platform web   # production web bundle (also validates SSR)
 ```
+
+## Building for the web
+
+```bash
+npm run build:web  # static site in dist/, ready for any web host
+```
+
+The site works offline after the first visit, when served over HTTPS or from localhost.
 
 ## Project structure
 
@@ -38,19 +49,25 @@ npx expo export --platform web   # production web bundle (also validates SSR)
 src/
   app/                 # Expo Router routes
     (tabs)/            # Calculate · History · Settings · About
-    results.tsx        # pushed result screen (also read-only history detail)
-  core/                # pure calculation engine (calc.ts) + types + validation
+    results.tsx        # result screen (also saved results and single offers of a comparison)
+  core/                # pure domain logic: engine, tax rules, form and validation
   storage/             # AsyncStorage repository (history) + settings
-  context/             # SettingsProvider (theme override + default currency)
-  components/          # reusable UI (SummaryCard, AmortizationTable, dialogs, …)
+  context/             # settings, and the form with the current calculation
+  components/          # reusable UI
   i18n/                # i18next setup + pt-BR / en locale bundles
-  utils/               # currency, formatting, parsing, PDF/PNG export
+  utils/               # formatting, parsing, report texts, PDF/PNG export
 ```
 
 ## Calculation model
 
-The engine in `src/core/calc.ts` implements the spreadsheet model exactly
-(see the PRD §5.2). It simulates investing the full installment amount, paying each
-installment from that investment, and compares the leftover balance against the
-installment's extra cost. The **About** screen shows a fully worked example computed
-by the same engine.
+The engine in `src/core/calc.ts` implements the PRD §5.2. It simulates investing the full
+installment amount and withdrawing each installment, with its tax, from that investment.
+Paying cash invests what is left of the same money. On the day of the last installment, the
+option with more money wins. The app also shows the break-even rate: the yearly return above
+which paying in installments wins.
+
+Two offers are compared by what each would cost in today's money. The **About** screen shows a
+fully worked example computed by the same engine.
+
+The tax rules are in `src/core/tax-rules.ts`. Results are estimates, not financial or tax
+advice.
