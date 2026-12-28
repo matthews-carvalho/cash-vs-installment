@@ -31,21 +31,23 @@ export function useKeyboardSpace(scrollTo: (offset: number) => void) {
     };
   }, [isFocused]);
 
-  const showFocusedField = useEffectEvent((keyboardTop: number) => {
+  const showFocusedField = () => {
+    if (keyboard.height === 0) return;
     TextInput.State.currentlyFocusedInput()?.measureInWindow((_x, y, _width, height) => {
-      const covered = y + height + MARGIN - keyboardTop;
+      const covered = y + height + MARGIN - keyboard.top;
       if (covered > 0) scrollTo(offset.current + covered);
     });
-  });
+  };
 
   // Runs once the content has the extra padding, because it may need that room to scroll.
-  useEffect(() => {
-    if (keyboard.height > 0) showFocusedField(keyboard.top);
-  }, [keyboard]);
+  const onKeyboardChange = useEffectEvent(showFocusedField);
+  useEffect(() => onKeyboardChange(), [keyboard]);
 
   return {
     keyboardHeight: keyboard.height,
     scrollProps: {
+      // Any field inside: the focus can move to another one while the keyboard stays open.
+      onFocus: showFocusedField,
       scrollEventThrottle: 16,
       onScroll: ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
         offset.current = nativeEvent.contentOffset.y;
