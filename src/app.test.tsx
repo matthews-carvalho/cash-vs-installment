@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { Appearance } from 'react-native';
 
 /** The main flows through the real screens. The figures come from PRD §5.2.9. */
 
@@ -127,4 +128,18 @@ it('starts new calculations with the default country and options', async () => {
   await press('button', /Opções avançadas/);
   expect(screen.getByRole('radio', { name: 'Alemanha' })).toBeChecked();
   expect(screen.getByRole('radio', { name: '9%' })).toBeChecked();
+});
+
+it('hands the chosen theme to the system, and leaves it to the phone again', async () => {
+  const setScheme = jest.spyOn(Appearance, 'setColorScheme');
+  await goTo('/settings');
+  for (const [name, scheme] of [
+    ['Escuro', 'dark'],
+    ['Claro', 'light'],
+    ['Sistema', 'unspecified'],
+  ]) {
+    await press('radio', name);
+    expect(setScheme).toHaveBeenLastCalledWith(scheme);
+  }
+  setScheme.mockRestore();
 });

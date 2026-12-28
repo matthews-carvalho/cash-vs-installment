@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
+import { Appearance, Platform } from 'react-native';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from '@/storage/settings';
@@ -38,6 +39,13 @@ export function SettingsProvider({ children }: PropsWithChildren) {
   };
 
   const { themePreference } = settings;
+
+  // For what the system draws itself: the bars around a dialog, and the keyboard on iOS.
+  useEffect(() => {
+    if (!hydrated || Platform.OS === 'web') return;
+    Appearance.setColorScheme(themePreference === 'system' ? 'unspecified' : themePreference);
+  }, [hydrated, themePreference]);
+
   const automaticScheme = systemScheme === 'dark' ? 'dark' : 'light';
   const resolvedScheme = themePreference === 'system' ? automaticScheme : themePreference;
 

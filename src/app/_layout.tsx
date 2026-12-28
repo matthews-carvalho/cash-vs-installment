@@ -1,3 +1,4 @@
+import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +43,9 @@ function RootNavigator() {
           border: theme.border,
         },
       }}>
+      {/* Without these, Android's bars follow the phone's theme instead of the app's. */}
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationBar style={isDark ? 'light' : 'dark'} />
       <Stack screenLayout={withPageTitle} screenOptions={{ headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen

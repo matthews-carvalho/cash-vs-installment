@@ -94,6 +94,8 @@ result read-only or load it back into the form.
   which the About screen shows.
 - **Theming via `useTheme()`** + `ThemedText`/`ThemedView`; never hardcode hex colors in
   screens (define semantic colors in `constants/theme.ts`). Light and dark must stay at parity.
+- **What the system draws follows the phone's theme, not the app's**, unless it is told:
+  `app/_layout.tsx` styles Android's bars, and `SettingsProvider` hands the chosen theme over.
 - **Currency is per-calculation**, symbol-only (no FX conversion). Format through
   `utils/format.ts` (Intl), never manual string concatenation.
 - **Scrolling goes through `Screen`** (or `useKeyboardSpace` for a list). Android draws the
