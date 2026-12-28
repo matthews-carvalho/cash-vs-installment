@@ -109,6 +109,9 @@ result read-only or load it back into the form.
   they get. A size that depends on the window width must also come out right for 0.
 - **Text grows with the system's text size**, up to 2x on Android. Boxes with a fixed size have
   to allow for it with `fontScale`, as the tab bar and `DetailRows` do.
+- **Every icon file shows the drawing in `assets/images/icon.svg`**: `icon`, both `android-icon-*`,
+  `splash-icon` and `favicon`. Android cuts its two down to the middle two thirds, so the coin is
+  smaller in them. The background is the light theme's `primary`, repeated in `app.json`.
 - Components are small and presentational; state/persistence lives in screens, context, or
   `storage/`. Files are kebab-case; the `@/` alias maps to `src/`.
 
@@ -134,7 +137,6 @@ non-Latin letters, so those are left out of names.
 
 ## Out of scope / future
 
-Store submission (Play/App Store) is still to be done. It needs an icon of its own, because the
-current one is Expo's. The app's id, the same on Android and iOS, can't change any more once the app
-is published. PRD §3.2 lists what is out of scope for good, and §3.3 what waits for a future
-version, such as English as the active language.
+Store submission (Play/App Store) is still to be done. The app's id, the same on Android and iOS,
+can't change any more once the app is published. PRD §3.2 lists what is out of scope for good, and
+§3.3 what waits for a future version, such as English as the active language.
