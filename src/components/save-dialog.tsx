@@ -52,7 +52,7 @@ export function SaveDialog({ onSave, onCancel }: SaveDialogProps) {
           setName(text);
           setError(undefined);
         }}
-        placeholder={t('results.saveNamePlaceholder')}
+        hint={t('results.saveNameHint')}
         error={error}
         maxLength={80}
         autoFocus={Platform.OS !== 'android'}

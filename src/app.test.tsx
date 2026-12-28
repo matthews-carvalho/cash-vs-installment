@@ -50,6 +50,18 @@ it('shows what is missing, then the result', async () => {
   expect(screen.getByText('R$ 2,84')).toBeTruthy();
 });
 
+it('says that the table scrolls sideways only where it does not fit', async () => {
+  await calculateCase2();
+  await press('button', 'Tabela de amortização');
+  const showOn = (width: number) =>
+    fireEvent(screen.getByText('Coeficiente'), 'layout', { nativeEvent: { layout: { width } } });
+
+  await showOn(300);
+  expect(screen.getByText('Role para o lado para ver todas as colunas.')).toBeTruthy();
+  await showOn(2000);
+  expect(screen.queryByText('Role para o lado para ver todas as colunas.')).toBeNull();
+});
+
 it('warns about a total below the cash price only after it is typed', async () => {
   const warning = /O total parcelado é menor/;
   await type('Preço à vista', '1000');

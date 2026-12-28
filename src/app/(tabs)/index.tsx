@@ -114,7 +114,7 @@ export default function InputScreen() {
               label={t('input.store')}
               value={offer.store}
               onChangeText={(store) => fields.onChange({ store })}
-              placeholder={t('input.storePlaceholder')}
+              hint={t('input.storeHint')}
               maxLength={40}
             />
             <OfferFields {...fields} />
