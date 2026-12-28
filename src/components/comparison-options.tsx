@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { offerName, offerOptions } from '@/utils/report';
 import { AppIcon } from './app-icon';
 import { Card } from './card';
+import { DetailRows } from './detail-rows';
 import { ThemedText } from './themed-text';
 
 interface ComparisonOptionsProps {
@@ -55,39 +56,30 @@ export function ComparisonOptions({ calculation, comparison, onOpenOffer }: Comp
                   option.isBest && { backgroundColor: theme.successBg },
                 ]}>
                 <View style={styles.way}>
-                  <ThemedText type="smallBold" style={styles.name}>
+                  <ThemedText type="smallBold" style={styles.wayName}>
                     {option.way}
                   </ThemedText>
                   {option.isBest ? (
                     <View style={styles.best}>
                       <AppIcon name="check" size={16} color={theme.success} />
-                      <ThemedText type="smallBold" themeColor="success">
+                      <ThemedText type="smallBold" themeColor="success" style={styles.bestText}>
                         {t('comparison.best')}
                       </ThemedText>
                     </View>
                   ) : null}
                 </View>
-                <View style={styles.values}>
-                  <Value label={t('comparison.totalPaid')} value={option.totalPaid} />
-                  <Value label={t('comparison.costToday')} value={option.costToday} strong />
-                </View>
+                <DetailRows
+                  rows={[
+                    { label: t('comparison.totalPaid'), value: option.totalPaid },
+                    { label: t('comparison.costToday'), value: option.costToday },
+                  ]}
+                />
               </View>
             ))}
           </Pressable>
         );
       })}
     </Card>
-  );
-}
-
-function Value({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <View style={styles.value}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
-      <ThemedText type={strong ? 'smallBold' : 'small'}>{value}</ThemedText>
-    </View>
   );
 }
 
@@ -99,7 +91,8 @@ const styles = StyleSheet.create({
   name: { flex: 1, minWidth: 0 },
   option: { borderWidth: 1, borderRadius: 12, padding: Spacing.two, gap: Spacing.one },
   way: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  best: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  values: { flexDirection: 'row', gap: Spacing.two },
-  value: { flex: 1 },
+  // Starts from the width of its text, so that a long one moves the best option's mark below it.
+  wayName: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  best: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexShrink: 1 },
+  bestText: { flexShrink: 1 },
 });
