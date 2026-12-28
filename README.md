@@ -43,6 +43,24 @@ npm run build:web  # static site in dist/, ready for any web host
 
 The site works offline after the first visit, when served over HTTPS or from localhost.
 
+## Building for Android
+
+Makes an APK that can be installed directly on a phone. It needs JDK 17 (`JAVA_HOME`) and the
+Android SDK (`ANDROID_HOME`); Gradle downloads what is missing in it, about 2 GB.
+
+```bash
+npx expo prebuild --platform android   # writes android/, which is not in git
+cd android
+./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+$ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks <your key> \
+  --out cash-vs-installments.apk app/build/outputs/apk/release/app-release.apk
+adb install -r cash-vs-installments.apk
+```
+
+- Sign every version with the same key. Android refuses an update signed with another one, and
+  uninstalling the app deletes its history.
+- `prebuild` also changes the `android` and `ios` scripts in `package.json`. Discard that change.
+
 ## Project structure
 
 ```
