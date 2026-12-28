@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { cents } from '@/core/calc';
@@ -45,7 +45,10 @@ export function OfferResultCard({
         </ThemedText>
         <ThemedText
           type="subtitle"
-          themeColor={advantage > 0 ? 'success' : advantage < 0 ? 'danger' : 'text'}>
+          themeColor={advantage > 0 ? 'success' : advantage < 0 ? 'danger' : 'text'}
+          // Phones shrink an amount that doesn't fit, which browsers can't: they would cut it off.
+          numberOfLines={Platform.OS === 'web' ? undefined : 1}
+          adjustsFontSizeToFit>
           {formatCurrency(result.netAdvantage, currency)}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
