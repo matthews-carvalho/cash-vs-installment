@@ -135,6 +135,6 @@ non-Latin letters, so those are left out of names.
 ## Out of scope / future
 
 Store submission (Play/App Store) is still to be done. It needs an icon of its own, because the
-current one is Expo's, and `ios.bundleIdentifier`. `android.package` is set, and can't change any
-more once the app is published. PRD §3.2 lists what is out of scope for good, and §3.3 what waits
-for a future version, such as English as the active language.
+current one is Expo's. The app's id, the same on Android and iOS, can't change any more once the app
+is published. PRD §3.2 lists what is out of scope for good, and §3.3 what waits for a future
+version, such as English as the active language.

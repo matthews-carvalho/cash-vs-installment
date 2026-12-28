@@ -8,10 +8,11 @@
     "scheme": "cashvsinstallments",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.matheuscarvalho.cashvsinstallments"
     },
     "android": {
-      "package": "com.matthewscarvalho.cashvsinstallments",
+      "package": "com.matheuscarvalho.cashvsinstallments",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
