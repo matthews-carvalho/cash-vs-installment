@@ -107,8 +107,11 @@ result read-only or load it back into the form.
   screen and loses its state.
 - **Web pages are built ahead of time on a screen of width 0**, and browsers keep the styles
   they get. A size that depends on the window width must also come out right for 0.
-- **Text grows with the system's text size**, up to 2x on Android. Boxes with a fixed size have
-  to allow for it with `fontScale`, as the tab bar and `DetailRows` do.
+- **Text grows with the system's text size**, up to 2x on Android, and a larger display size
+  narrows the same phone to 320 wide. Check both together. Boxes with a fixed size have to allow
+  for it with `fontScale`, as the tab bar and `DetailRows` do. In a row that wraps, `flex: 1` lets
+  the other items squeeze a text to nothing. Examples go in a field's `hint`, because Android cuts
+  off a long placeholder.
 - **Every icon file shows the drawing in `assets/images/icon.svg`**: `icon`, both `android-icon-*`,
   `splash-icon` and `favicon`. Android cuts its two down to the middle two thirds, so the coin is
   smaller in them. The background is the light theme's `primary`, repeated in `app.json`.
