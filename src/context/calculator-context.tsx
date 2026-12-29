@@ -28,7 +28,6 @@ interface CalculatorContextValue {
   setForm: (form: CalcForm, options?: { keepErrors: boolean }) => void;
   errors: FormErrors;
   isOpen: (section: Section) => boolean;
-  /** This and the two below stay the same between renders, which OfferCard needs. */
   toggle: (section: Section) => void;
   changeOffer: (index: number, patch: Partial<OfferForm>) => void;
   removeOffer: (index: number) => void;
@@ -72,16 +71,17 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
   };
 
   const isOpen = (section: Section) => openSections.includes(section);
+
+  // OfferCard needs these three to stay the same between renders. React Compiler sees to that while
+  // they only use state setters, so they get the previous state from the setter.
   const toggle = (section: Section) =>
     setOpenSections((previous) =>
       previous.includes(section)
         ? previous.filter((open) => open !== section)
         : [...previous, section],
     );
-
   const changeOfferAt = (index: number, patch: Partial<OfferForm>) =>
     setFormState((previous) => changeOffer(previous, index, patch));
-
   /** The offers after the removed one move up a place, and so do their sections. */
   const removeOfferAt = (index: number) => {
     setFormState((previous) => removeOffer(previous, index));
