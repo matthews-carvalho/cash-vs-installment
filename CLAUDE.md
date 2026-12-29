@@ -11,13 +11,8 @@ earned meanwhile. It also compares offers for the same product, from as many sto
 want. Mobile-first, runs on Android/iOS/web from one codebase. Fully offline, no account, all
 data on-device. Primary language pt-BR; English bundle ready.
 
-The spec is `docs/CashVsInstallments_PRD_v1.5.md`. It replaces the older versions and the
-spreadsheet next to it wherever they disagree (PRD §11). Two decisions from December 29, 2026 are
-newer than the PRD:
-
-- **Only reais are offered**, although the PRD describes five currencies.
-- **Any number of offers can be compared**, although the PRD describes two (§5.1.4, §5.2.7, §5.3.2
-  and §8) and leaves more for a future version (§3.3).
+The spec is `docs/CashVsInstallments_PRD_v1.6.md`. It replaces the older versions and the
+spreadsheet next to it wherever they disagree (PRD §11). The `docs/` folder isn't in the repository.
 
 ## Environment — read this first
 
@@ -177,7 +172,8 @@ edited, and whoever had it as the default currency goes back to reais.
    offers reais…" and "still opens and edits a calculation saved in another currency" in
    `app.test.tsx` and, for `USD`, "…not a currency that is no longer offered" in `storage.test.ts`.
    `app.currencies.test.tsx` has its own list with all five currencies and stays as it is.
-6. **Update the texts that say the app only works in reais**: README.md and "What this is" above.
+6. **Update the texts that say the app only works in reais**: README.md, the PRD and, in this file,
+   "Conventions" and "Out of scope / future".
 
 ### A new one
 
@@ -216,6 +212,5 @@ non-Latin letters, so those are left out of names.
 
 Store submission (Play/App Store) is still to be done. The app's id, the same on Android and iOS,
 can't change any more once the app is published. PRD §3.2 lists what is out of scope for good, and
-§3.3 what waits for a future version, such as English as the active language.
-
-The other currencies also wait for a future version. "Adding a currency" has the steps.
+§3.3 what waits for a future version, such as the other currencies. "Adding a currency" has the
+steps for them. English as the active language also waits (PRD §9).
