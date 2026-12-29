@@ -1,6 +1,14 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
-import { emptyForm, formOf, isBlank, removeOffer, type CalcForm } from '@/core/form';
+import {
+  changeOffer,
+  emptyForm,
+  formOf,
+  isBlank,
+  removeOffer,
+  type CalcForm,
+  type OfferForm,
+} from '@/core/form';
 import { OFFERED_CURRENCIES } from '@/core/offered';
 import type { Calculation } from '@/core/types';
 import {
@@ -19,9 +27,11 @@ interface CalculatorContextValue {
   /** `keepErrors` while the user is fixing fields. Otherwise errors wait for the next try. */
   setForm: (form: CalcForm, options?: { keepErrors: boolean }) => void;
   errors: FormErrors;
-  removeOffer: (index: number) => void;
   isOpen: (section: Section) => boolean;
+  /** This and the two below stay the same between renders, which OfferCard needs. */
   toggle: (section: Section) => void;
+  changeOffer: (index: number, patch: Partial<OfferForm>) => void;
+  removeOffer: (index: number) => void;
   /** Validates the form. Returns true if there is a result to show. */
   calculate: () => boolean;
   /** Clears the fields and goes back to the default advanced options (PRD §5.1.5). */
@@ -63,15 +73,21 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
 
   const isOpen = (section: Section) => openSections.includes(section);
   const toggle = (section: Section) =>
-    setOpenSections(
-      isOpen(section) ? openSections.filter((open) => open !== section) : [...openSections, section],
+    setOpenSections((previous) =>
+      previous.includes(section)
+        ? previous.filter((open) => open !== section)
+        : [...previous, section],
     );
+
+  const changeOfferAt = (index: number, patch: Partial<OfferForm>) =>
+    setFormState((previous) => changeOffer(previous, index, patch));
 
   /** The offers after the removed one move up a place, and so do their sections. */
   const removeOfferAt = (index: number) => {
-    setForm(removeOffer(form, index));
-    setOpenSections(
-      openSections
+    setFormState((previous) => removeOffer(previous, index));
+    setShowErrors(false);
+    setOpenSections((previous) =>
+      previous
         .filter((section) => section !== index)
         .map((section) => (section !== 'advanced' && section > index ? section - 1 : section)),
     );
@@ -106,9 +122,10 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
         form,
         setForm,
         errors: showErrors ? validateForm(form, today()).errors : NO_ERRORS,
-        removeOffer: removeOfferAt,
         isOpen,
         toggle,
+        changeOffer: changeOfferAt,
+        removeOffer: removeOfferAt,
         calculate,
         reset,
         load,

@@ -6,7 +6,9 @@ import { Spacing } from '@/constants/theme';
 import type { OfferForm } from '@/core/form';
 import type { CurrencyCode } from '@/core/types';
 import { isTotalBelowCash, type FormErrors } from '@/core/validate';
-import { currencySymbol, formatNumber } from '@/utils/format';
+import i18n from '@/i18n';
+import { currencySymbol, formatCurrency, formatNumber } from '@/utils/format';
+import { parseDecimal } from '@/utils/parse';
 import { NumericField } from './numeric-field';
 import { Notice } from './notice';
 import { OptionChips } from './option-chips';
@@ -92,6 +94,17 @@ export function PaymentFields({ offer, onChange, currency, errors = {} }: OfferF
       />
     </>
   );
+}
+
+/** What PaymentFields holds, to show while it is closed. */
+export function paymentSummary(offer: OfferForm, currency: CurrencyCode): string {
+  const downPayment = parseDecimal(offer.downPayment);
+  return [
+    downPayment
+      ? i18n.t('input.downPaymentOf', { amount: formatCurrency(downPayment, currency) })
+      : i18n.t('input.noDownPayment'),
+    i18n.t(`input.firstPaymentSummary.${offer.firstPaymentAtPurchase ? 'atPurchase' : 'in30Days'}`),
+  ].join(', ');
 }
 
 export function FirstPaymentChips({

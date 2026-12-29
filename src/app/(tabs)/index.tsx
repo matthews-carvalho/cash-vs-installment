@@ -1,16 +1,14 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
-import { IconButton } from '@/components/icon-button';
 import { InvestmentFields } from '@/components/investment-fields';
 import { NumericField } from '@/components/numeric-field';
-import { OfferFields, PaymentFields } from '@/components/offer-fields';
+import { OfferCard } from '@/components/offer-card';
+import { OfferFields, PaymentFields, paymentSummary } from '@/components/offer-fields';
 import { OptionChips } from '@/components/option-chips';
 import { Screen } from '@/components/screen';
-import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Collapsible } from '@/components/ui/collapsible';
 import { Spacing } from '@/constants/theme';
@@ -20,21 +18,20 @@ import {
   addOffer,
   changeCountry,
   changeCurrency,
-  changeOffer,
   type CalcForm,
   type OfferForm,
 } from '@/core/form';
 import { EURO_COUNTRIES, countryOf } from '@/core/tax-rules';
 import { hasErrors, offersWithErrors } from '@/core/validate';
 import { currencyChoices } from '@/utils/currencies';
-import { currencySymbol, formatCurrency, formatNumber } from '@/utils/format';
-import { parseDecimal } from '@/utils/parse';
-import { listOf, offerLetter, offerTitle } from '@/utils/report';
+import { currencySymbol, formatNumber } from '@/utils/format';
+import { listOf, offerTitle } from '@/utils/report';
 
 export default function InputScreen() {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  const { form, setForm, errors, removeOffer, isOpen, toggle, calculate, reset } = useCalculator();
+  const { form, setForm, errors, changeOffer, removeOffer, isOpen, toggle, calculate, reset } =
+    useCalculator();
   const { currency, country, offers } = form;
   const comparing = offers.length > 1;
   const wrongOffers = comparing ? offersWithErrors(errors) : [];
@@ -42,21 +39,11 @@ export default function InputScreen() {
 
   /** Fixes one field, so the errors of the others stay. */
   const change = (patch: Partial<CalcForm>) => setForm({ ...form, ...patch }, { keepErrors: true });
-  const fieldsOf = (index: number) => ({
-    offer: offers[index],
+  const singleOffer = {
+    offer: offers[0],
     currency,
-    onChange: (patch: Partial<OfferForm>) =>
-      setForm(changeOffer(form, index, patch), { keepErrors: true }),
-    errors: errors.offers[index],
-  });
-  const paymentSummary = (offer: OfferForm) => {
-    const downPayment = parseDecimal(offer.downPayment);
-    return [
-      downPayment
-        ? t('input.downPaymentOf', { amount: formatCurrency(downPayment, currency) })
-        : t('input.noDownPayment'),
-      t(`input.firstPaymentSummary.${offer.firstPaymentAtPurchase ? 'atPurchase' : 'in30Days'}`),
-    ].join(', ');
+    errors: errors.offers[0],
+    onChange: (patch: Partial<OfferForm>) => changeOffer(0, patch),
   };
   const investmentSummary = country
     ? t(`investments.${country}.${form.investment}`)
@@ -109,33 +96,18 @@ export default function InputScreen() {
       {comparing ? (
         <>
           {offers.map((offer, index) => (
-            <Card key={index}>
-              <View style={styles.offerHeading}>
-                <ThemedText type="heading" accessibilityRole="header" style={styles.offerTitle}>
-                  {offerTitle(index)}
-                </ThemedText>
-                <IconButton
-                  name="trash"
-                  label={t('input.removeOffer', { letter: offerLetter(index) })}
-                  onPress={() => removeOffer(index)}
-                />
-              </View>
-              <TextField
-                label={t('input.store')}
-                value={offer.store}
-                onChangeText={(store) => fieldsOf(index).onChange({ store })}
-                hint={t('input.storeHint')}
-                maxLength={40}
-              />
-              <OfferFields {...fieldsOf(index)} />
-              <Collapsible
-                title={t('input.paymentOptions')}
-                summary={paymentSummary(offer)}
-                open={isOpen(index)}
-                onToggle={() => toggle(index)}>
-                <PaymentFields {...fieldsOf(index)} />
-              </Collapsible>
-            </Card>
+            <OfferCard
+              key={index}
+              index={index}
+              offer={offer}
+              currency={currency}
+              // Errors are new objects on every key. Cards without any must not be drawn again.
+              errors={wrongOffers.includes(index) ? errors.offers[index] : undefined}
+              isOpen={isOpen(index)}
+              onChange={changeOffer}
+              onToggle={toggle}
+              onRemove={removeOffer}
+            />
           ))}
           {/* Here the new offer appears where the button was. */}
           <Button
@@ -146,7 +118,7 @@ export default function InputScreen() {
           />
         </>
       ) : (
-        <OfferFields {...fieldsOf(0)} />
+        <OfferFields {...singleOffer} />
       )}
 
       <NumericField
@@ -162,11 +134,13 @@ export default function InputScreen() {
       <Collapsible
         title={t(comparing ? 'input.investment' : 'input.advanced')}
         summary={
-          comparing ? investmentSummary : `${paymentSummary(offers[0])}, ${investmentSummary}`
+          comparing
+            ? investmentSummary
+            : `${paymentSummary(offers[0], currency)}, ${investmentSummary}`
         }
         open={isOpen('advanced')}
         onToggle={() => toggle('advanced')}>
-        {comparing ? null : <PaymentFields {...fieldsOf(0)} />}
+        {comparing ? null : <PaymentFields {...singleOffer} />}
         {investmentFields}
       </Collapsible>
 
@@ -201,9 +175,3 @@ export default function InputScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  // The button is larger than its icon, so the margins bring the icon closer to the corner.
-  offerHeading: { flexDirection: 'row', alignItems: 'center', margin: -Spacing.two, marginLeft: 0 },
-  offerTitle: { flex: 1 },
-});
