@@ -50,7 +50,18 @@ function randomSetting(country: Country = pick(COUNTRY_CODES)): Setting {
   return { country, investment, rule: taxRuleFor(country, investment, answers, date) };
 }
 
+/** What one real is worth after some months in Brazil, less the tax: `F(m)` in the PRD. */
+function growthInBrazil(rate: number, rule: TaxRule) {
+  const coefficient = 1 + monthlyRate(rate);
+  const taxRate = (month: number) =>
+    rule.method === 'ON_WITHDRAWAL'
+      ? rule.brackets.find((b) => Math.floor((month * 365) / 12) <= b.maxDays)!.rate
+      : 0;
+  return (month: number) => 1 + (1 - taxRate(month)) * (coefficient ** month - 1);
+}
+
 const lastMonthOf = (offer: Plan) => offer.numberOfMonths - (offer.firstPaymentAtPurchase ? 1 : 0);
+const monthsOf = (offer: Plan) => Array.from({ length: lastMonthOf(offer) }, (_, i) => i + 1);
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 /** Compares within a tolerance that grows with the amounts, because of floating point. */
@@ -90,22 +101,17 @@ describe('engine properties (PRD §5.2.10)', () => {
 
   it('Brazil matches an independent closed form', () => {
     forRandomInputs((offer, rate, { rule }) => {
-      if (rule.method !== 'ON_WITHDRAWAL') return;
       const last = lastMonthOf(offer);
-      const coefficient = 1 + monthlyRate(rate);
-      const taxRate = (m: number) =>
-        rule.brackets.find((b) => Math.floor((m * 365) / 12) <= b.maxDays)!.rate;
-      const growth = (m: number) => 1 + (1 - taxRate(m)) * (coefficient ** m - 1);
+      const growth = growthInBrazil(rate, rule);
       const r = simulate(offer, rate, rule);
-      const months = Array.from({ length: last }, (_, i) => i + 1);
       const deposited =
         offer.totalInstallment -
         r.paidAtPurchase -
-        sum(months.map((m) => r.monthlyInstallment / growth(m)));
+        sum(monthsOf(offer).map((m) => r.monthlyInstallment / growth(m)));
       expectMoney(
         r.finalBalanceInstallments,
         deposited * growth(last),
-        offer.totalInstallment * coefficient ** last,
+        offer.totalInstallment * (1 + monthlyRate(rate)) ** last,
       );
     }, 'BR');
   });
@@ -197,14 +203,16 @@ describe('engine properties (PRD §5.2.10)', () => {
     }
   });
 
-  it('in Brazil the cost of an offer does not depend on the others', () => {
+  it('in Brazil the cost of an offer depends only on its own installments', () => {
     for (let i = 0; i < 100; i++) {
-      const offers = Array.from({ length: 4 }, () => randomOffer());
+      const offers = Array.from({ length: pick([2, 4, 9]) }, () => randomOffer());
       const { rule } = randomSetting('BR');
       const rate = between(0.01, 0.8);
+      const growth = growthInBrazil(rate, rule);
       compareOffers(offers, rate, rule).costs.forEach((cost, index) => {
-        const [alone] = compareOffers([offers[index], offers[index]], rate, rule).costs;
-        expectMoney(cost.installmentsCost, alone.installmentsCost, 60000);
+        const { paidAtPurchase, monthlyInstallment } = simulate(offers[index], rate, rule);
+        const installments = monthsOf(offers[index]).map((m) => monthlyInstallment / growth(m));
+        expectMoney(cost.installmentsCost, paidAtPurchase + sum(installments), 60000);
       });
     }
   });

@@ -198,42 +198,21 @@ describe('comparing offers (PRD §5.2.9)', () => {
   const tv = [plan(854.91, 899.9, 7), plan(930.57, 930.6, 18)];
 
   it.each([
-    ['C1', tv, 0.1475, brazil('TAXED'), ['867.98', 'CASH', '851.87', 'INSTALLMENTS'], [1], '3.04', true],
-    ['C2', tv, 0.1475, brazil('EXEMPT'), ['859.79', 'CASH', '836.04', 'INSTALLMENTS'], [1], '18.87', false],
-    ['C3', [plan(1000, 1150, 6), plan(980, 1176, 12)], 0.1475, brazil('TAXED'), ['1114.42', 'CASH', '1108.00', 'CASH'], [1], '20.00', false],
-    ['C4', [plan(500, 520, 5), plan(500, 550, 10)], 0.1475, brazil('TAXED'), ['506.30', 'CASH', '523.15', 'CASH'], [0, 1], '0.00', true],
-    ['C5', [plan(30000, 31000, 24), plan(29900, 31200, 36, 3000)], 0.045, taxRuleFor('GB', 'TAXED', { incomeBand: 'HIGHER' }, DATE), ['29869.10', 'INSTALLMENTS', '29690.40', 'INSTALLMENTS'], [1], '178.70', true],
-  ] as const)('case %s', (_name, offers, rate, rule, costs, bestOffers, savings, isNearTie) => {
+    ['C1', tv, 0.1475, brazil('TAXED'), ['867.98', 'CASH', '851.87', 'INSTALLMENTS'], [1, 0], [1], '3.04', true],
+    ['C2', tv, 0.1475, brazil('EXEMPT'), ['859.79', 'CASH', '836.04', 'INSTALLMENTS'], [1, 0], [1], '18.87', false],
+    ['C3', [plan(1000, 1150, 6), plan(980, 1176, 12)], 0.1475, brazil('TAXED'), ['1114.42', 'CASH', '1108.00', 'CASH'], [1, 0], [1], '20.00', false],
+    ['C4', [plan(500, 520, 5), plan(500, 550, 10)], 0.1475, brazil('TAXED'), ['506.30', 'CASH', '523.15', 'CASH'], [0, 1], [0, 1], '0.00', true],
+    ['C5', [plan(30000, 31000, 24), plan(29900, 31200, 36, 3000)], 0.045, taxRuleFor('GB', 'TAXED', { incomeBand: 'HIGHER' }, DATE), ['29869.10', 'INSTALLMENTS', '29690.40', 'INSTALLMENTS'], [1, 0], [1], '178.70', true],
+    ['C6', [...tv, plan(849, 989, 10), plan(899, 899, 10, 0, true)], 0.1475, brazil('TAXED'), ['867.98', 'CASH', '851.87', 'INSTALLMENTS', '940.71', 'CASH', '863.07', 'INSTALLMENTS'], [2, 1, 0, 3], [2], '2.87', true],
+    ['C7', [plan(500, 550, 10), plan(520, 560, 4), plan(500, 520, 5)], 0.1475, brazil('TAXED'), ['523.15', 'CASH', '547.68', 'CASH', '506.30', 'CASH'], [0, 2, 1], [0, 2], '0.00', true],
+    ['C8', [tv[1], plan(851.87, 900, 7)], 0.1475, brazil('TAXED'), ['851.87', 'INSTALLMENTS', '868.07', 'CASH'], [1, 0], [1, 0], '0.00', true],
+  ] as const)('case %s', (_name, offers, rate, rule, costs, ranking, bestOffers, savings, isNearTie) => {
     const r = compareOffers([...offers], rate, rule);
     expect(r.costs.flatMap((c) => [fixed(c.installmentsCost), c.decision])).toEqual(costs);
+    expect(r.ranking).toEqual(ranking);
     expect(r.bestOffers).toEqual(bestOffers);
     expect(fixed(r.savings)).toBe(savings);
     expect(r.isNearTie).toBe(isNearTie);
-  });
-
-  // The expected costs were calculated outside the app, by dividing each installment by what one
-  // real, invested until its month, is worth after tax.
-  it('ranks any number of offers, and compares the best one with the second', () => {
-    const offers = [...tv, plan(849, 989, 10), plan(899, 899, 10, 0, true)];
-    const r = compareOffers(offers, 0.1475, brazil('TAXED'));
-    expect(r.costs.flatMap((c) => [fixed(c.installmentsCost), c.decision])).toEqual([
-      '867.98', 'CASH', '851.87', 'INSTALLMENTS', '940.71', 'CASH', '863.07', 'INSTALLMENTS',
-    ]);
-    expect(r.ranking).toEqual([2, 1, 0, 3]);
-    expect([r.bestOffers, fixed(r.savings), r.isNearTie]).toEqual([[2], '2.87', true]);
-  });
-
-  it('finds a tie between only some of the offers', () => {
-    const offers = [plan(500, 550, 10), plan(520, 560, 4), plan(500, 520, 5)];
-    const r = compareOffers(offers, 0.1475, brazil('TAXED'));
-    expect(r).toMatchObject({ ranking: [0, 2, 1], bestOffers: [0, 2], savings: 0, isNearTie: true });
-  });
-
-  it('puts the offer payable in cash first when two cost the same', () => {
-    const inInstallments = tv[1]; // costs 851.87
-    const r = compareOffers([inInstallments, plan(851.87, 900, 7)], 0.1475, brazil('TAXED'));
-    expect(r.costs.map((c) => c.decision)).toEqual(['INSTALLMENTS', 'CASH']);
-    expect(r).toMatchObject({ ranking: [1, 0], bestOffers: [1, 0] });
   });
 
   it('finds a Cost Today above all the money, which the Italian stamp duty causes at 0%', () => {
