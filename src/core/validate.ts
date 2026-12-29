@@ -153,7 +153,7 @@ export function validateForm(
   if (!form.country || 'error' in rate || hasErrors(errors)) {
     return { calculation: null, errors };
   }
-  const comparing = offers.length === 2;
+  const comparing = offers.length > 1;
   return {
     calculation: {
       calculatedOn,
@@ -174,15 +174,20 @@ export function validateForm(
 
 /**
  * The collapsible sections of the form. A single offer only has "advanced", with everything. When
- * comparing, each offer has its own section and "advanced" holds what they share.
+ * comparing, each offer has its own section, known by its position, and "advanced" holds what they
+ * share.
  */
-export type Section = 'offer0' | 'offer1' | 'advanced';
+export type Section = number | 'advanced';
+
+/** Positions of the offers that have an error. */
+export const offersWithErrors = ({ offers }: FormErrors) =>
+  offers.flatMap((offer, index) => (hasAny(offer) ? [index] : []));
 
 /** The sections to open so that no error stays hidden. */
 export function sectionsWithErrors(errors: FormErrors): Section[] {
-  const comparing = errors.offers.length === 2;
-  const sections: Section[] = errors.offers.flatMap((offer, index) =>
-    offer.downPayment ? [comparing ? (`offer${index}` as Section) : 'advanced'] : [],
+  const comparing = errors.offers.length > 1;
+  const sections = errors.offers.flatMap((offer, index): Section[] =>
+    offer.downPayment ? [comparing ? index : 'advanced'] : [],
   );
   return hasAny(errors.taxes) ? [...sections, 'advanced'] : sections;
 }
@@ -257,7 +262,7 @@ export function isCalculation(value: unknown): value is Calculation {
     investmentsOf(country).includes(investment as Investment) &&
     isTaxAnswers(taxAnswers, country, investment as Investment) &&
     Array.isArray(offers) &&
-    (offers.length === 1 || offers.length === 2) &&
+    offers.length > 0 &&
     offers.every(isOffer)
   );
 }

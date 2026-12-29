@@ -17,7 +17,7 @@ interface ComparisonOptionsProps {
   onOpenOffer: (index: number) => void;
 }
 
-/** The two ways to pay each offer, with the best of the four highlighted (PRD §5.3.2). */
+/** The two ways to pay each offer, from the cheapest offer to the most expensive (PRD §5.3.2). */
 export function ComparisonOptions({ calculation, comparison, onOpenOffer }: ComparisonOptionsProps) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -28,8 +28,8 @@ export function ComparisonOptions({ calculation, comparison, onOpenOffer }: Comp
       <ThemedText type="small" themeColor="textSecondary">
         {t('comparison.costTodayHint')}
       </ThemedText>
-      {calculation.offers.map((offer, index) => {
-        const store = offerName(offer, index);
+      {comparison.ranking.map((index) => {
+        const store = offerName(calculation, index);
         return (
           <Pressable
             key={index}
@@ -70,6 +70,9 @@ export function ComparisonOptions({ calculation, comparison, onOpenOffer }: Comp
                 </View>
                 <DetailRows
                   rows={[
+                    ...(option.firstPayment
+                      ? [{ label: t('input.firstPayment'), value: option.firstPayment }]
+                      : []),
                     { label: t('comparison.totalPaid'), value: option.totalPaid },
                     { label: t('comparison.costToday'), value: option.costToday },
                   ]}

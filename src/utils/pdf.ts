@@ -174,8 +174,8 @@ class Writer {
     }
   }
 
-  /** A full-width table. Its header repeats on every page and `bestRow` stands out. */
-  table({ header, rows, redRows = [] }: Table, leftColumns = 1, bestRow = -1) {
+  /** A full-width table. Its header repeats on every page. */
+  table({ header, rows, redRows = [], bestRows = [] }: Table, leftColumns = 1) {
     const lines = [header, ...rows].map((row) => row.map((cell) => this.printable(cell)));
     const gap = 10;
     const natural = header.map((_, column) =>
@@ -207,7 +207,7 @@ class Writer {
       const page = this.page;
       this.reserve(height);
       if (this.page !== page) headerLine();
-      if (index === bestRow) line(row, { bold: true, color: 'success' });
+      if (bestRows.includes(index)) line(row, { bold: true, color: 'success' });
       else line(row, { color: redRows.includes(index) ? 'danger' : 'text' });
       this.rule('border');
     });
@@ -236,7 +236,7 @@ export async function buildPdf(calculation: Calculation, name?: string): Promise
   const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
   const { currency, country, offers } = calculation;
   const comparison = isComparison(calculation) ? evaluateComparison(calculation) : null;
-  const recommended = comparison?.recommended ?? 0;
+  const recommended = comparison ? comparison.ranking[0] : 0;
   const result = evaluateOffer(calculation, recommended);
   const decision = comparison?.decision ?? result.decision;
 
@@ -281,10 +281,10 @@ export async function buildPdf(calculation: Calculation, name?: string): Promise
 
   if (comparison) {
     writer.heading(t('comparison.options'));
-    const options = offers.flatMap((offer, index) =>
+    const options = comparison.ranking.flatMap((index) =>
       offerOptions(calculation, comparison, index).map((option) => ({
         ...option,
-        store: offerName(offer, index),
+        store: offerName(calculation, index),
       })),
     );
     writer.table(
@@ -296,29 +296,35 @@ export async function buildPdf(calculation: Calculation, name?: string): Promise
           t('comparison.costToday'),
         ],
         rows: options.map(({ store, way, totalPaid, costToday }) => [store, way, totalPaid, costToday]),
+        bestRows: options.flatMap((option, row) => (option.isBest ? [row] : [])),
       },
       2,
-      options.findIndex((option) => option.isBest),
     );
     writer.space(4);
     writer.text(t('comparison.costTodayHint'), { size: 9, color: 'textSecondary' });
   }
 
   writer.heading(t('results.inputs'));
-  offers.forEach((offer, index) => {
-    if (comparison) {
-      writer.space(6);
-      writer.text(offerName(offer, index), { bold: true });
-    }
-    writer.rows(offerRows(calculation, index));
-  });
+  if (comparison) {
+    const inputs = offers.map((_, index) => offerRows(calculation, index));
+    writer.table({
+      header: [t('comparison.offer'), ...inputs[0].map(({ label }) => label)],
+      rows: inputs.map((rows, index) => [
+        offerName(calculation, index),
+        ...rows.map(({ value }) => value),
+      ]),
+    });
+    writer.space(4);
+  } else {
+    writer.rows(offerRows(calculation, 0));
+  }
   writer.rows([rateRow(calculation)]);
 
   if (!comparison || decision === 'INSTALLMENTS') {
     writer.heading(t('results.amortization'));
     if (comparison) {
-      const offer = offers[recommended];
-      writer.text(`${offerName(offer, recommended)}, ${planText(offer, calculation)}`);
+      const plan = planText(offers[recommended], calculation);
+      writer.text(`${offerName(calculation, recommended)}, ${plan}`);
     }
     writer.text(t('results.valuesIn', { currency }), { size: 9, color: 'textSecondary' });
     writer.table(amortizationTable(calculation, result));

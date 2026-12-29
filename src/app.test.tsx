@@ -107,6 +107,64 @@ it('compares two offers', async () => {
   expect(await screen.findByText('Pague à vista')).toBeTruthy();
 });
 
+it('compares as many offers as the user adds, from the cheapest to the most expensive', async () => {
+  await press('button', 'Comparar com outra oferta');
+  await press('button', 'Adicionar outra oferta');
+  await press('button', 'Adicionar outra oferta');
+  await press('button', 'Adicionar outra oferta');
+  await typeOffer('854,91', '899,90', '7');
+  await typeOffer('930,57', '930,60', '18', 1);
+  await type('Loja (opcional)', 'Loja Azul', 1);
+  await typeOffer('700', '710', '2', 2);
+  await typeOffer('849', '989', '10', 3);
+  await type('Loja (opcional)', 'Loja Verde', 3);
+  await type('Rendimento anual do seu investimento', '14,75');
+  await press('button', 'Calcular');
+  expect(screen.getByText('Confira os campos em vermelho: Oferta E.')).toBeTruthy();
+  await press('button', 'Remover oferta E');
+
+  // Offer D takes the place of offer C, with its values and its open section.
+  await fireEvent.press(screen.getAllByRole('button', { name: /^Entrada e primeira/ })[3]);
+  await press('button', 'Remover oferta C');
+  expect(screen.queryByText('Oferta D')).toBeNull();
+  expect(screen.getAllByLabelText('Loja (opcional)').map((field) => field.props.value)).toEqual([
+    '', 'Loja Azul', 'Loja Verde',
+  ]);
+  const sections = screen.getAllByRole('button', { name: /^Entrada e primeira/ });
+  expect(sections.map((section) => section.props.accessibilityState.expanded)).toEqual([false, false, true]);
+
+  await press('button', 'Calcular');
+  expect(await screen.findByText('Melhor oferta: Loja Verde')).toBeTruthy();
+  expect(screen.getByText(/^R\$ 2,87 mais barato.*segunda melhor: Loja Azul\.$/)).toBeTruthy();
+  const stores = screen.getAllByRole('button', { name: /^(Loja|Oferta) .*Custo hoje/ });
+  expect(stores.map((store) => store.props.accessibilityHint)).toEqual([
+    'Ver resultado completo de Loja Verde',
+    'Ver resultado completo de Loja Azul',
+    'Ver resultado completo de Oferta A',
+  ]);
+  await fireEvent.press(stores[1]);
+  expect(await screen.findByText('Pague parcelado')).toBeTruthy();
+
+  await act(() => router.back());
+  await press('button', 'Salvar');
+  await type('Nome', 'TV');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Salvar' }).at(-1)!);
+  await goTo('/history');
+  expect(await screen.findByText('Oferta A × Loja Azul × Loja Verde')).toBeTruthy();
+  expect(screen.getByText(/^Melhor oferta: Loja Verde · Economia de/)).toBeTruthy();
+});
+
+it('goes back to a single calculation when only one offer is left', async () => {
+  await press('button', 'Comparar com outra oferta');
+  await typeOffer('500', '520', '5');
+  await typeOffer('1808,04', '1903,20', '12', 1);
+  await press('button', 'Remover oferta A');
+  expect(screen.queryByText('Oferta A')).toBeNull();
+  await type('Rendimento anual do seu investimento', '14,75');
+  await press('button', 'Calcular');
+  expect(await screen.findByText('R$ 16,69')).toBeTruthy();
+});
+
 it('saves, finds, reopens, edits and deletes a calculation', async () => {
   await calculateCase2();
   await press('button', 'Salvar');

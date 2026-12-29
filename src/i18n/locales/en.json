@@ -13,6 +13,7 @@
     "exportPdf": "Export PDF",
     "edit": "Edit values",
     "version": "Version {{version}}",
+    "list": "{{items}} and {{last}}",
     "estimateOnly": "Estimate only, not financial or tax advice."
   },
   "tabs": {
@@ -151,8 +152,10 @@
     "customRate": "Tax rate on interest",
     "customRateHint": "Type 0 if your country doesn't tax interest directly.",
     "compare": "Compare with another offer",
-    "removeOffer": "Remove offer B",
+    "addOffer": "Add another offer",
+    "removeOffer": "Remove offer {{letter}}",
     "checkFields": "Check the fields in red.",
+    "checkFieldsOf": "Check the fields in red: {{offers}}.",
     "errors": {
       "required": "Required field",
       "countryRequired": "Choose the country",
@@ -220,12 +223,15 @@
   },
   "comparison": {
     "title": "Comparison",
-    "bestOffer": "Better offer: {{store}}",
+    "bestOffer": "Best offer: {{store}}",
+    "bestOffers": "Best offers: {{stores}}",
     "payCash": "In cash for {{price}}",
     "savings": "{{savings}} cheaper in today's money than the best price at {{store}}.",
-    "sameCost": "Both offers cost the same",
+    "savingsOverSecond": "{{savings}} cheaper in today's money than the second best: {{store}}.",
+    "sameCost": "The offers cost the same",
     "sameCostSubtitle": "Each one costs {{cost}} in today's money.",
-    "options": "The four options",
+    "nearTie": "This is essentially a tie between the best offers. Pick whichever is simpler.",
+    "options": "Offers, from cheapest to most expensive",
     "offer": "Offer",
     "wayToPay": "Way to pay",
     "totalPaid": "Total paid",
@@ -260,6 +266,7 @@
     "clearAll": "Clear all",
     "netAdvantage": "Advantage of installments: {{amount}}",
     "savings": "Savings of {{amount}}",
+    "tie": "Tie between the best offers",
     "editEntry": "Edit values of {{name}}",
     "deleteEntry": "Delete {{name}}"
   },
@@ -279,7 +286,7 @@
     "historyCleared": "History cleared"
   },
   "about": {
-    "description": "Cash vs. Installments helps you decide whether to pay for a purchase in cash or to invest the total amount and pay in installments. It also tells which of two stores has the better offer for the same product.",
+    "description": "Cash vs. Installments helps you decide whether to pay for a purchase in cash or to invest the total amount and pay in installments. It also compares the offers of several stores for the same product and tells which one is the best.",
     "methodTitle": "How it works",
     "method": "The app simulates both options for someone who has the money today. With installments, you invest the total and withdraw one installment a month. With cash, you pay and invest what is left. On the day of the last installment, the option that leaves more money wins, after the tax on the earnings.",
     "exampleTitle": "Worked example",

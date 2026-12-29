@@ -180,4 +180,32 @@ describe('engine properties (PRD §5.2.10)', () => {
       expect(cost.decision).toBe(simulate(offer, rate, rule).decision);
     });
   });
+
+  it('ranks offers by cost, whatever their number and their order', () => {
+    for (let i = 0; i < 100; i++) {
+      const offers = Array.from({ length: pick([2, 3, 5, 12]) }, () => randomOffer());
+      const { rule } = randomSetting();
+      const rate = between(0.01, 0.8);
+      const { costs, ranking, savings } = compareOffers(offers, rate, rule);
+      const ranked = ranking.map((index) => costs[index].bestCost);
+      expect(ranked).toEqual(costs.map((cost) => cost.bestCost).sort((a, b) => a - b));
+      expect(savings).toBe(ranked[1] - ranked[0]);
+
+      const reversed = compareOffers([...offers].reverse(), rate, rule);
+      expect(reversed.costs).toEqual([...costs].reverse());
+      expect(reversed.savings).toBe(savings);
+    }
+  });
+
+  it('in Brazil the cost of an offer does not depend on the others', () => {
+    for (let i = 0; i < 100; i++) {
+      const offers = Array.from({ length: 4 }, () => randomOffer());
+      const { rule } = randomSetting('BR');
+      const rate = between(0.01, 0.8);
+      compareOffers(offers, rate, rule).costs.forEach((cost, index) => {
+        const [alone] = compareOffers([offers[index], offers[index]], rate, rule).costs;
+        expectMoney(cost.installmentsCost, alone.installmentsCost, 60000);
+      });
+    }
+  });
 });

@@ -41,7 +41,7 @@ export interface CalcForm {
   yearlyRate: string;
   investment: Investment;
   taxes: TaxForm;
-  /** One offer, or two when comparing. */
+  /** One offer, or as many as the user compares. */
   offers: OfferForm[];
 }
 
@@ -171,12 +171,13 @@ export function changeOffer(form: CalcForm, index: number, patch: Partial<OfferF
 export function addOffer(form: CalcForm): CalcForm {
   return {
     ...form,
-    offers: [form.offers[0], emptyOffer(form.offers[0].firstPaymentAtPurchase)],
+    offers: [...form.offers, emptyOffer(form.offers[0].firstPaymentAtPurchase)],
   };
 }
 
-export function removeOffer(form: CalcForm): CalcForm {
-  return { ...form, offers: [form.offers[0]] };
+/** With only one offer left, the form is a single calculation again. */
+export function removeOffer(form: CalcForm, index: number): CalcForm {
+  return { ...form, offers: form.offers.filter((_, i) => i !== index) };
 }
 
 function offerFormOf(offer: Offer): OfferForm {

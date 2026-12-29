@@ -11,7 +11,7 @@ import {
   type OfferResult,
 } from '@/core/evaluate';
 import { COUNTRIES, isTaxed, taxQuestions } from '@/core/tax-rules';
-import type { Calculation, Country, Offer } from '@/core/types';
+import type { Calculation, Country, Decision, Offer } from '@/core/types';
 import i18n from '@/i18n';
 import { formatCurrency, formatNumber, formatPercent, formatTaxRate } from './format';
 
@@ -25,12 +25,33 @@ export interface Table {
   rows: string[][];
   /** Positions of the rows to show in red. */
   redRows?: number[];
+  /** Positions of the rows to highlight. */
+  bestRows?: number[];
 }
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
 
-export const offerName = (offer: Offer, index: number) =>
-  offer.store ?? t('input.offer', { letter: 'AB'[index] });
+/** "A e B" or "A, B e C". */
+export const listOf = (items: string[]) =>
+  items.length > 1
+    ? t('common.list', { items: items.slice(0, -1).join(', '), last: items.at(-1) })
+    : items.join();
+
+/** What identifies an offer: A, B, …, Z, AA, AB, …, like the columns of a spreadsheet. */
+export function offerLetter(index: number): string {
+  const letter = String.fromCharCode(65 + (index % 26));
+  return index < 26 ? letter : offerLetter(Math.floor(index / 26) - 1) + letter;
+}
+
+export const offerTitle = (index: number) => t('input.offer', { letter: offerLetter(index) });
+
+/** The store of an offer. Without one, or with several offers of the same store, it has the letter. */
+export function offerName({ offers }: Pick<Calculation, 'offers'>, index: number): string {
+  const { store } = offers[index];
+  if (store === null) return offerTitle(index);
+  const isRepeated = offers.filter((offer) => offer.store === store).length > 1;
+  return isRepeated ? `${store} (${offerLetter(index)})` : store;
+}
 
 /** A yearly rate with its kind, e.g. "12,58% ao ano" or, in Argentina, "TNA de 59,31%". */
 function yearlyRateText(effectiveRate: number, country: Country) {
@@ -131,6 +152,9 @@ export function figureRows(calculation: Calculation, result: OfferResult): Row[]
   return rows;
 }
 
+const firstPaymentText = ({ firstPaymentAtPurchase }: Offer) =>
+  t(firstPaymentAtPurchase ? 'input.firstPaymentAtPurchase' : 'input.firstPaymentIn30Days');
+
 /** What the user typed for one offer. */
 export function offerRows(calculation: Calculation, index: number): Row[] {
   const { currency, offers } = calculation;
@@ -140,16 +164,11 @@ export function offerRows(calculation: Calculation, index: number): Row[] {
     { label: t('input.totalInstallment'), value: formatCurrency(offer.totalInstallment, currency) },
     { label: t('input.numberOfMonths'), value: String(offer.numberOfMonths) },
     { label: t('input.downPayment'), value: formatCurrency(offer.downPayment, currency) },
-    {
-      label: t('input.firstPayment'),
-      value: t(
-        offer.firstPaymentAtPurchase ? 'input.firstPaymentAtPurchase' : 'input.firstPaymentIn30Days',
-      ),
-    },
+    { label: t('input.firstPayment'), value: firstPaymentText(offer) },
   ];
 }
 
-/** The rate as typed, which both offers share. */
+/** The rate as typed, which all offers share. */
 export function rateRow({ country, yearlyInterestRate }: Calculation): Row {
   const rate = formatPercent(yearlyInterestRate);
   return {
@@ -205,6 +224,8 @@ export function balanceRows(calculation: Calculation, result: OfferResult): Row[
 export interface Option {
   /** Way to pay. */
   way: string;
+  /** When the first installment is due. Only for installments. */
+  firstPayment?: string;
   totalPaid: string;
   costToday: string;
   isBest: boolean;
@@ -219,8 +240,8 @@ export function offerOptions(
   const { currency, offers } = calculation;
   const offer = offers[index];
   const cost = comparison.costs[index];
-  const isBest = (decision: string) =>
-    comparison.recommended === index && comparison.decision === decision;
+  const isBest = (decision: Decision) =>
+    comparison.bestOffers.includes(index) && cost.decision === decision;
   return [
     {
       way: t('comparison.cash'),
@@ -230,6 +251,7 @@ export function offerOptions(
     },
     {
       way: planText(offer, calculation),
+      firstPayment: firstPaymentText(offer),
       totalPaid: formatCurrency(offer.totalInstallment, currency),
       costToday: formatCurrency(cost.installmentsCost, currency),
       isBest: isBest('INSTALLMENTS'),
@@ -251,7 +273,10 @@ export function noticesOf(
   if (offers.length === 1 && offers[0].totalInstallment < offers[0].cashPrice) {
     notices.push({ text: t('input.totalBelowCash'), tone: 'warning' });
   }
-  if (isNearTie) notices.push({ text: t('results.nearTie'), tone: 'info' });
+  if (isNearTie) {
+    const text = t(offers.length === 1 ? 'results.nearTie' : 'comparison.nearTie');
+    notices.push({ text, tone: 'info' });
+  }
   if (decision === 'INSTALLMENTS') {
     notices.push({ text: t('results.moneyWarning'), tone: 'warning' });
   }
@@ -275,25 +300,28 @@ export function comparisonHeadline(
   comparison: ComparisonResult,
 ): Headline & { wayToPay?: string } {
   const { currency, offers } = calculation;
-  const { bestOffer, costs, decision, savings } = comparison;
-  if (bestOffer === null) {
-    const cost = formatCurrency(costs[0].bestCost, currency);
+  const { bestOffers, costs, decision, ranking, savings } = comparison;
+  const [best, second] = ranking;
+  if (bestOffers.length > 1) {
+    const stores = listOf(bestOffers.map((index) => offerName(calculation, index)));
+    const cost = formatCurrency(costs[best].bestCost, currency);
     return {
-      title: t('comparison.sameCost'),
+      title:
+        bestOffers.length === offers.length
+          ? t('comparison.sameCost')
+          : t('comparison.bestOffers', { stores }),
       subtitle: t('comparison.sameCostSubtitle', { cost }),
     };
   }
-  const offer = offers[bestOffer];
-  const other = bestOffer === 0 ? 1 : 0;
   return {
-    title: t('comparison.bestOffer', { store: offerName(offer, bestOffer) }),
+    title: t('comparison.bestOffer', { store: offerName(calculation, best) }),
     wayToPay:
       decision === 'CASH'
-        ? t('comparison.payCash', { price: formatCurrency(offer.cashPrice, currency) })
-        : planText(offer, calculation),
-    subtitle: t('comparison.savings', {
+        ? t('comparison.payCash', { price: formatCurrency(offers[best].cashPrice, currency) })
+        : planText(offers[best], calculation),
+    subtitle: t(offers.length === 2 ? 'comparison.savings' : 'comparison.savingsOverSecond', {
       savings: formatCurrency(savings, currency),
-      store: offerName(offers[other], other),
+      store: offerName(calculation, second),
     }),
   };
 }

@@ -12,8 +12,11 @@ import {
   comparisonHeadline,
   figureRows,
   fileName,
+  listOf,
   noticesOf,
+  offerName,
   offerOptions,
+  offerTitle,
   taxLine,
 } from './report';
 
@@ -26,6 +29,10 @@ const calculation = (patch: Partial<Calculation> = {}): Calculation => ({
   offers: [offer(1808.04, 1903.2, 12)], ...patch,
 });
 const TV = calculation({ offers: [offer(854.91, 899.9, 7), offer(930.57, 930.6, 18, { store: 'Loja Azul' })] });
+/** The same TV in two more stores. */
+const FOUR = calculation({
+  offers: [...TV.offers, offer(849, 989, 10), offer(899, 899, 10, { store: 'Loja Verde', firstPaymentAtPurchase: true })],
+});
 
 // Intl uses no-break spaces, which are hard to read in expected values.
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value).replace(/\u00a0/g, ' '));
@@ -114,6 +121,21 @@ describe('a comparison', () => {
     });
   });
 
+  it('compares the best of several offers with the second', () => {
+    const comparison = evaluateComparison(FOUR);
+    expect(plain(comparisonHeadline(FOUR, comparison))).toEqual({
+      title: 'Melhor oferta: Oferta C',
+      wayToPay: 'À vista por R$ 849,00',
+      subtitle: 'R$ 2,87 mais barato, em dinheiro de hoje, que a segunda melhor: Loja Azul.',
+    });
+    expect(noticesOf(FOUR, comparison).map((notice) => notice.text)).toEqual([
+      'É praticamente um empate entre as melhores ofertas. Escolha a mais simples.',
+    ]);
+    expect(comparison.ranking.map((index) => offerName(FOUR, index))).toEqual([
+      'Oferta C', 'Loja Azul', 'Oferta A', 'Loja Verde',
+    ]);
+  });
+
   it('lists the four options and highlights only the best', () => {
     const comparison = evaluateComparison(TV);
     const options = [0, 1].flatMap((index) => offerOptions(TV, comparison, index));
@@ -124,14 +146,33 @@ describe('a comparison', () => {
       ['18x de R$ 51,70', 'R$ 930,60', 'R$ 851,87'],
     ]);
     expect(options.map((option) => option.isBest)).toEqual([false, false, false, true]);
+    expect(options.map((option) => option.firstPayment)).toEqual([undefined, 'Em 30 dias', undefined, 'Em 30 dias']);
   });
 
-  it('says when both offers cost the same', () => {
+  it('says when the offers cost the same, and highlights the best way to pay each', () => {
+    const headlineOf = (c: Calculation) => plain(comparisonHeadline(c, evaluateComparison(c)));
+    const bestOf = (c: Calculation) =>
+      c.offers.map((_, index) => offerOptions(c, evaluateComparison(c), index).map((option) => option.isBest));
     const same = calculation({ offers: [offer(500, 520, 5), offer(500, 550, 10)] });
-    expect(plain(comparisonHeadline(same, evaluateComparison(same)))).toEqual({
-      title: 'As duas ofertas custam o mesmo',
-      subtitle: 'Cada uma custa R$ 500,00 em dinheiro de hoje.',
-    });
+    const subtitle = 'Cada uma custa R$ 500,00 em dinheiro de hoje.';
+    expect(headlineOf(same)).toEqual({ title: 'As ofertas custam o mesmo', subtitle });
+    expect(bestOf(same)).toEqual([[true, false], [true, false]]);
+
+    const some = calculation({ offers: [offer(500, 520, 5), offer(520, 560, 4), offer(500, 550, 10, { store: 'Loja Azul' })] });
+    expect(headlineOf(some)).toEqual({ title: 'Melhores ofertas: Oferta A e Loja Azul', subtitle });
+    expect(bestOf(some)).toEqual([[true, false], [false, false], [true, false]]);
+  });
+
+  it('tells apart offers without a store and offers of the same store', () => {
+    expect([0, 25, 26, 51, 52, 701, 702].map(offerTitle)).toEqual([
+      'Oferta A', 'Oferta Z', 'Oferta AA', 'Oferta AZ', 'Oferta BA', 'Oferta ZZ', 'Oferta AAA',
+    ]);
+    const stores = ['Loja Azul', null, 'Loja Verde', 'Loja Azul'];
+    const c = calculation({ offers: stores.map((store) => offer(500, 520, 5, { store })) });
+    expect(stores.map((_, index) => offerName(c, index))).toEqual([
+      'Loja Azul (A)', 'Oferta B', 'Loja Verde', 'Loja Azul (D)',
+    ]);
+    expect([['A'], ['A', 'B'], ['A', 'B', 'C']].map(listOf)).toEqual(['A', 'A e B', 'A, B e C']);
   });
 });
 
@@ -149,6 +190,12 @@ describe('PDF', () => {
     await buildPdf(TV, '📺');
     i18n.changeLanguage('en');
     await buildPdf(TV);
+  });
+
+  it('works with any number of offers', async () => {
+    const offers = Array.from({ length: 80 }, (_, i) => offer(900 + i, 1000 + i, 10, { store: `Loja ${i % 30}` }));
+    expect(await pagesOf(calculation({ offers: offers.slice(0, 5) }))).toBeLessThanOrEqual(2);
+    expect(await pagesOf(calculation({ offers }))).toBeGreaterThan(5);
   });
 
   it('works with huge numbers and very long names', async () => {

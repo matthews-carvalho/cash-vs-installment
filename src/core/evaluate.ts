@@ -24,13 +24,11 @@ export interface OfferResult extends Simulation {
 }
 
 export interface ComparisonResult extends Comparison {
-  /** Position of the offer to recommend, also when both cost the same. */
-  recommended: 0 | 1;
-  /** The recommended way to pay it. */
+  /** The recommended way to pay the first offer of `ranking`. */
   decision: Decision;
 }
 
-export const isComparison = (calculation: Calculation) => calculation.offers.length === 2;
+export const isComparison = (calculation: Calculation) => calculation.offers.length > 1;
 
 /** The tax rule in force on the day of the calculation. */
 export const taxRuleOf = (calculation: Calculation): TaxRule =>
@@ -60,34 +58,27 @@ export function evaluateOffer(calculation: Calculation, index = 0): OfferResult 
   };
 }
 
-/** Two offers for the same product (PRD §5.3.2). */
+/** Several offers for the same product (PRD §5.3.2). */
 export function evaluateComparison(calculation: Calculation): ComparisonResult {
   const comparison = compareOffers(
     calculation.offers,
     effectiveRateOf(calculation),
     taxRuleOf(calculation),
   );
-  // If both cost the same, prefer the one that can be paid in cash, which is simpler.
-  const payableInCash = comparison.costs.findIndex((cost) => cost.decision === 'CASH');
-  const recommended = comparison.bestOffer ?? (Math.max(payableInCash, 0) as 0 | 1);
-  return {
-    ...comparison,
-    recommended,
-    decision: comparison.costs[recommended].decision,
-  };
+  return { ...comparison, decision: comparison.costs[comparison.ranking[0]].decision };
 }
 
 /** The key figures stored with a saved calculation (PRD §8.1). */
 export function summarize(calculation: Calculation): CalculationSummary {
   if (isComparison(calculation)) {
-    const { decision, isNearTie, bestOffer, savings } = evaluateComparison(calculation);
+    const { decision, isNearTie, bestOffers, savings } = evaluateComparison(calculation);
     return {
       decision,
       isNearTie,
       netAdvantage: null,
       incomeTaxPaid: null,
       breakEvenRate: null,
-      bestOffer,
+      bestOffer: bestOffers.length === 1 ? bestOffers[0] : null,
       savings,
     };
   }

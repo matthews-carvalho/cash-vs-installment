@@ -106,7 +106,8 @@ function isSavedCalculation(value: unknown): value is SavedCalculation {
     typeof entry.name === 'string' &&
     typeof entry.savedAt === 'string' &&
     !Number.isNaN(Date.parse(entry.savedAt)) &&
-    (entry.decision === 'CASH' || entry.decision === 'INSTALLMENTS')
+    (entry.decision === 'CASH' || entry.decision === 'INSTALLMENTS') &&
+    (entry.bestOffer === null || value.offers[entry.bestOffer as number] !== undefined)
   );
 }
 

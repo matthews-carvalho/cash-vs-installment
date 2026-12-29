@@ -12,7 +12,13 @@ import {
   type FormDefaults,
   type OfferForm,
 } from './form';
-import { isCalculation, isTotalBelowCash, sectionsWithErrors, validateForm } from './validate';
+import {
+  isCalculation,
+  isTotalBelowCash,
+  offersWithErrors,
+  sectionsWithErrors,
+  validateForm,
+} from './validate';
 
 const SETTINGS: FormDefaults = {
   defaultCurrency: 'BRL',
@@ -169,8 +175,8 @@ describe('validation (PRD §5.1)', () => {
   });
 });
 
-describe('two offers (PRD §5.1.4)', () => {
-  it('adds, validates and removes the second offer', () => {
+describe('several offers (PRD §5.1.4)', () => {
+  it('adds and validates another offer', () => {
     const two = addOffer(filled({ store: ' Loja Azul ' }));
     expect(isBlank(two)).toBe(false);
     expect(errorsOf(two).offers).toEqual([
@@ -183,8 +189,36 @@ describe('two offers (PRD §5.1.4)', () => {
       [null, 10],
     ]);
     const invalid = errorsOf(changeOffer(two, 1, { ...OFFER, downPayment: 'x' }));
-    expect(sectionsWithErrors(invalid)).toEqual(['offer1']);
-    expect(removeOffer(two).offers).toHaveLength(1);
+    expect(sectionsWithErrors(invalid)).toEqual([1]);
+  });
+
+  it('removes any of them, down to a single calculation without a store', () => {
+    const named = (form: CalcForm, index: number, store: string) =>
+      changeOffer(form, index, { ...OFFER, store });
+    const three = named(named(addOffer(addOffer(filled({ store: 'A' }))), 1, 'B'), 2, 'C');
+    const storesOf = (form: CalcForm) => form.offers.map((offer) => offer.store);
+    expect(storesOf(removeOffer(three, 1))).toEqual(['A', 'C']);
+    const last = removeOffer(removeOffer(three, 0), 0);
+    expect(storesOf(last)).toEqual(['C']);
+    expect(validateForm(last, TODAY).calculation?.offers).toEqual([
+      expect.objectContaining({ store: null, cashPrice: 1808.04 }),
+    ]);
+  });
+
+  it('has no limit, and says which offers have errors', () => {
+    let form = filled({ firstPaymentAtPurchase: true });
+    for (let index = 1; index < 200; index++) form = changeOffer(addOffer(form), index, OFFER);
+    const { calculation } = validateForm(form, TODAY);
+    expect(calculation?.offers).toHaveLength(200);
+    expect(calculation?.offers.every((offer) => offer.firstPaymentAtPurchase)).toBe(true);
+    expect(isCalculation(calculation)).toBe(true);
+    expect(isCalculation({ ...calculation, offers: [] })).toBe(false);
+
+    const errors = errorsOf(
+      changeOffer(changeOffer(form, 3, { cashPrice: '' }), 150, { downPayment: 'x' }),
+    );
+    expect(offersWithErrors(errors)).toEqual([3, 150]);
+    expect(sectionsWithErrors(errors)).toEqual([150]);
   });
 });
 

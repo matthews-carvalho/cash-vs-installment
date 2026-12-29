@@ -63,8 +63,8 @@ export function HistoryItem({ entry, showCountry, onOpen, onEdit, onDelete }: Hi
             {showCountry ? ` · ${t(`countries.${entry.country}`)} (${currency})` : null}
           </ThemedText>
           {isComparison(entry) ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {entry.offers.map(offerName).join(' × ')}
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+              {entry.offers.map((_, index) => offerName(entry, index)).join(' × ')}
             </ThemedText>
           ) : null}
           <View
@@ -89,15 +89,13 @@ export function HistoryItem({ entry, showCountry, onOpen, onEdit, onDelete }: Hi
   );
 }
 
-function resultText(
-  { offers, currency, netAdvantage, bestOffer, savings }: SavedCalculation,
-  t: ReturnType<typeof useTranslation>['t'],
-): string {
+function resultText(entry: SavedCalculation, t: ReturnType<typeof useTranslation>['t']): string {
+  const { currency, netAdvantage, bestOffer, savings } = entry;
   if (netAdvantage !== null) {
     return t('history.netAdvantage', { amount: formatCurrency(netAdvantage, currency) });
   }
-  if (bestOffer === null) return t('comparison.sameCost');
-  const store = offerName(offers[bestOffer], bestOffer);
+  if (bestOffer === null) return t('history.tie');
+  const store = offerName(entry, bestOffer);
   const amount = formatCurrency(savings ?? 0, currency);
   return `${t('comparison.bestOffer', { store })} · ${t('history.savings', { amount })}`;
 }

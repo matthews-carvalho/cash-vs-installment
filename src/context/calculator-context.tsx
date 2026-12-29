@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
-import { emptyForm, formOf, isBlank, type CalcForm } from '@/core/form';
+import { emptyForm, formOf, isBlank, removeOffer, type CalcForm } from '@/core/form';
 import { OFFERED_CURRENCIES } from '@/core/offered';
 import type { Calculation } from '@/core/types';
 import {
@@ -19,6 +19,7 @@ interface CalculatorContextValue {
   /** `keepErrors` while the user is fixing fields. Otherwise errors wait for the next try. */
   setForm: (form: CalcForm, options?: { keepErrors: boolean }) => void;
   errors: FormErrors;
+  removeOffer: (index: number) => void;
   isOpen: (section: Section) => boolean;
   toggle: (section: Section) => void;
   /** Validates the form. Returns true if there is a result to show. */
@@ -66,6 +67,16 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
       isOpen(section) ? openSections.filter((open) => open !== section) : [...openSections, section],
     );
 
+  /** The offers after the removed one move up a place, and so do their sections. */
+  const removeOfferAt = (index: number) => {
+    setForm(removeOffer(form, index));
+    setOpenSections(
+      openSections
+        .filter((section) => section !== index)
+        .map((section) => (section !== 'advanced' && section > index ? section - 1 : section)),
+    );
+  };
+
   const calculate = () => {
     const { calculation, errors } = validateForm(form, today());
     setShowErrors(calculation === null);
@@ -95,6 +106,7 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
         form,
         setForm,
         errors: showErrors ? validateForm(form, today()).errors : NO_ERRORS,
+        removeOffer: removeOfferAt,
         isOpen,
         toggle,
         calculate,

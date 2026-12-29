@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { IconButton } from '@/components/icon-button';
 import { InvestmentFields } from '@/components/investment-fields';
 import { NumericField } from '@/components/numeric-field';
 import { OfferFields, PaymentFields } from '@/components/offer-fields';
@@ -20,28 +21,34 @@ import {
   changeCountry,
   changeCurrency,
   changeOffer,
-  removeOffer,
   type CalcForm,
   type OfferForm,
 } from '@/core/form';
 import { EURO_COUNTRIES, countryOf } from '@/core/tax-rules';
-import { hasErrors, type Section } from '@/core/validate';
+import { hasErrors, offersWithErrors } from '@/core/validate';
 import { currencyChoices } from '@/utils/currencies';
 import { currencySymbol, formatCurrency, formatNumber } from '@/utils/format';
 import { parseDecimal } from '@/utils/parse';
+import { listOf, offerLetter, offerTitle } from '@/utils/report';
 
 export default function InputScreen() {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  const { form, setForm, errors, isOpen, toggle, calculate, reset } = useCalculator();
+  const { form, setForm, errors, removeOffer, isOpen, toggle, calculate, reset } = useCalculator();
   const { currency, country, offers } = form;
-  const comparing = offers.length === 2;
+  const comparing = offers.length > 1;
+  const wrongOffers = comparing ? offersWithErrors(errors) : [];
   const currencies = currencyChoices([currency]);
 
   /** Fixes one field, so the errors of the others stay. */
   const change = (patch: Partial<CalcForm>) => setForm({ ...form, ...patch }, { keepErrors: true });
-  const changeOfferAt = (index: number) => (patch: Partial<OfferForm>) =>
-    setForm(changeOffer(form, index, patch), { keepErrors: true });
+  const fieldsOf = (index: number) => ({
+    offer: offers[index],
+    currency,
+    onChange: (patch: Partial<OfferForm>) =>
+      setForm(changeOffer(form, index, patch), { keepErrors: true }),
+    errors: errors.offers[index],
+  });
   const paymentSummary = (offer: OfferForm) => {
     const downPayment = parseDecimal(offer.downPayment);
     return [
@@ -99,46 +106,48 @@ export default function InputScreen() {
         />
       ) : null}
 
-      {offers.map((offer, index) => {
-        const fields = {
-          offer,
-          currency,
-          onChange: changeOfferAt(index),
-          errors: errors.offers[index],
-        };
-        const section: Section = index === 0 ? 'offer0' : 'offer1';
-        if (!comparing) return <OfferFields key={index} {...fields} />;
-        return (
-          <Card key={index}>
-            <ThemedText type="heading" accessibilityRole="header">
-              {t('input.offer', { letter: 'AB'[index] })}
-            </ThemedText>
-            <TextField
-              label={t('input.store')}
-              value={offer.store}
-              onChangeText={(store) => fields.onChange({ store })}
-              hint={t('input.storeHint')}
-              maxLength={40}
-            />
-            <OfferFields {...fields} />
-            <Collapsible
-              title={t('input.paymentOptions')}
-              summary={paymentSummary(offer)}
-              open={isOpen(section)}
-              onToggle={() => toggle(section)}>
-              <PaymentFields {...fields} />
-            </Collapsible>
-            {index === 1 ? (
-              <Button
-                title={t('input.removeOffer')}
-                icon="trash"
-                variant="ghost"
-                onPress={() => setForm(removeOffer(form))}
+      {comparing ? (
+        <>
+          {offers.map((offer, index) => (
+            <Card key={index}>
+              <View style={styles.offerHeading}>
+                <ThemedText type="heading" accessibilityRole="header" style={styles.offerTitle}>
+                  {offerTitle(index)}
+                </ThemedText>
+                <IconButton
+                  name="trash"
+                  label={t('input.removeOffer', { letter: offerLetter(index) })}
+                  onPress={() => removeOffer(index)}
+                />
+              </View>
+              <TextField
+                label={t('input.store')}
+                value={offer.store}
+                onChangeText={(store) => fieldsOf(index).onChange({ store })}
+                hint={t('input.storeHint')}
+                maxLength={40}
               />
-            ) : null}
-          </Card>
-        );
-      })}
+              <OfferFields {...fieldsOf(index)} />
+              <Collapsible
+                title={t('input.paymentOptions')}
+                summary={paymentSummary(offer)}
+                open={isOpen(index)}
+                onToggle={() => toggle(index)}>
+                <PaymentFields {...fieldsOf(index)} />
+              </Collapsible>
+            </Card>
+          ))}
+          {/* Here the new offer appears where the button was. */}
+          <Button
+            title={t('input.addOffer')}
+            icon="add"
+            variant="secondary"
+            onPress={() => setForm(addOffer(form))}
+          />
+        </>
+      ) : (
+        <OfferFields {...fieldsOf(0)} />
+      )}
 
       <NumericField
         label={t('input.yearlyRate')}
@@ -157,14 +166,7 @@ export default function InputScreen() {
         }
         open={isOpen('advanced')}
         onToggle={() => toggle('advanced')}>
-        {comparing ? null : (
-          <PaymentFields
-            offer={offers[0]}
-            currency={currency}
-            onChange={changeOfferAt(0)}
-            errors={errors.offers[0]}
-          />
-        )}
+        {comparing ? null : <PaymentFields {...fieldsOf(0)} />}
         {investmentFields}
       </Collapsible>
 
@@ -188,7 +190,9 @@ export default function InputScreen() {
         <View accessibilityLiveRegion="polite">
           {hasErrors(errors) ? (
             <ThemedText type="smallBold" themeColor="danger" style={{ textAlign: 'center' }}>
-              {t('input.checkFields')}
+              {wrongOffers.length > 0
+                ? t('input.checkFieldsOf', { offers: listOf(wrongOffers.map(offerTitle)) })
+                : t('input.checkFields')}
             </ThemedText>
           ) : null}
         </View>
@@ -197,3 +201,8 @@ export default function InputScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  offerHeading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  offerTitle: { flex: 1 },
+});

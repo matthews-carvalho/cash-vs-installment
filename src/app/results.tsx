@@ -5,6 +5,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ComparisonOptions } from '@/components/comparison-options';
+import { DetailRows } from '@/components/detail-rows';
 import { InputsCard } from '@/components/inputs-card';
 import { Notice } from '@/components/notice';
 import { AmortizationSection, OfferResultCard, TaxLine } from '@/components/offer-result';
@@ -21,15 +22,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { addCalculation, findCalculation } from '@/storage/repository';
 import { exportPdf, shareImage } from '@/utils/export';
 import { formatDateTime } from '@/utils/format';
-import { comparisonHeadline, noticesOf, offerName } from '@/utils/report';
+import { comparisonHeadline, noticesOf, offerName, rateRow } from '@/utils/report';
 
 /**
- * Shows the current calculation or, with `id`, a saved one in read-only mode. `offer` opens one
- * offer of a comparison on its own.
+ * Shows the current calculation or, with `id`, a saved one in read-only mode. `offer`, a position
+ * in the list, opens one offer of a comparison on its own.
  */
 export default function ResultsScreen() {
   const { t } = useTranslation();
-  const { id, offer } = useLocalSearchParams<{ id?: string; offer?: '0' | '1' }>();
+  const { id, offer } = useLocalSearchParams<{ id?: string; offer?: string }>();
   const { current } = useCalculator();
   const [saved, setSaved] = useState<SavedCalculation | null>();
 
@@ -82,11 +83,13 @@ function Results({ source, offerIndex, saved }: ResultsProps) {
   const [exportFailed, setExportFailed] = useState(false);
   const shareRef = useRef<View>(null);
 
-  const opened = offerIndex === undefined ? null : source.offers[offerIndex];
-  const calculation = opened ? { ...source, offers: [opened] } : source;
+  const calculation =
+    offerIndex === undefined ? source : { ...source, offers: [source.offers[offerIndex]] };
   const comparison = isComparison(calculation) ? evaluateComparison(calculation) : null;
   const result = comparison ? null : evaluateOffer(calculation);
-  const name = [saved?.name, opened && offerName(opened, offerIndex!)].filter(Boolean).join(', ');
+  const name = [saved?.name, offerIndex === undefined ? null : offerName(source, offerIndex)]
+    .filter(Boolean)
+    .join(', ');
 
   const backToForm = (openSections: Section[]) => {
     load(source, openSections);
@@ -153,8 +156,9 @@ function Results({ source, offerIndex, saved }: ResultsProps) {
               })
             }
           />
-        ) : null}
-        <InputsCard calculation={calculation} />
+        ) : (
+          <InputsCard calculation={calculation} />
+        )}
         <ThemedText type="small" themeColor="textSecondary" style={styles.disclaimer}>
           {t('common.appName')}
           {'\n'}
@@ -234,6 +238,7 @@ function ComparisonCard({
       title={title}
       detail={wayToPay}
       subtitle={subtitle}>
+      <DetailRows rows={[rateRow(calculation)]} />
       <TaxLine calculation={calculation} onPress={onChangeTax} />
     </ResultCard>
   );

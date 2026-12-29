@@ -63,13 +63,13 @@ export interface Calculation {
   yearlyInterestRate: number;
   investment: Investment;
   taxAnswers: TaxAnswers;
-  /** One offer, or two when comparing. */
+  /** One offer, or as many as the user compares. */
   offers: Offer[];
 }
 
 /** The key figures stored with a calculation, for listing and filtering. */
 export interface CalculationSummary {
-  /** For a comparison, the recommended way to pay the better offer. */
+  /** For a comparison, the recommended way to pay the best offer. */
   decision: Decision;
   isNearTie: boolean;
   /** `null` for a comparison. */
@@ -78,9 +78,9 @@ export interface CalculationSummary {
   incomeTaxPaid: number | null;
   /** Effective rate. `null` if there is none or for a comparison. */
   breakEvenRate: number | null;
-  /** Comparison only: position of the better offer. `null` if both cost the same. */
-  bestOffer: 0 | 1 | null;
-  /** Comparison only: savings in today's money. */
+  /** Comparison only: position of the best offer. `null` if another one costs the same. */
+  bestOffer: number | null;
+  /** Comparison only: savings over the next best offer, in today's money. */
   savings: number | null;
 }
 

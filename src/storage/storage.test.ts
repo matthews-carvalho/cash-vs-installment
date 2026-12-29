@@ -46,10 +46,22 @@ describe('history', () => {
     expect(await findCalculation(saved.id)).toEqual(saved);
   });
 
-  it('saves the better offer of a comparison', async () => {
+  it('saves the best offer of a comparison', async () => {
     const saved = await addCalculation({ ...CALCULATION, offers: [offer(854.91, 899.9, 7), offer(930.57, 930.6, 18)] }, 'TV');
     expect(saved).toMatchObject({ decision: 'INSTALLMENTS', bestOffer: 1, isNearTie: true, netAdvantage: null, incomeTaxPaid: null, breakEvenRate: null });
     expect(saved.savings).toBeCloseTo(3.04, 2);
+  });
+
+  it('saves and reads comparisons of any number of offers', async () => {
+    const offers = [offer(854.91, 899.9, 7), offer(930.57, 930.6, 18), offer(849, 989, 10), offer(899, 950, 10)];
+    const saved = await addCalculation({ ...CALCULATION, offers }, 'four');
+    expect(saved).toMatchObject({ decision: 'CASH', bestOffer: 2, isNearTie: true });
+    expect(saved.savings).toBeCloseTo(2.87, 2);
+    const many = Array.from({ length: 60 }, (_, i) => offer(900 + i, 950 + i, 10));
+    expect((await addCalculation({ ...CALCULATION, offers: many }, 'many')).bestOffer).toBe(0);
+    const tied = [...offers, offer(849, 900, 5)];
+    expect((await addCalculation({ ...CALCULATION, offers: tied }, 'tied')).bestOffer).toBeNull();
+    expect((await loadHistory()).map((entry) => entry.offers.length).sort((a, b) => a - b)).toEqual([4, 5, 60]);
   });
 
   it('keeps every entry when saving and deleting at the same time, newest first', async () => {
@@ -96,6 +108,7 @@ describe('history', () => {
       change({ country: 'US' }),
       change({ country: 'toString' }),
       change({ yearlyInterestRate: '0.1' }),
+      change({ netAdvantage: null, bestOffer: 1 }),
       change({ savedAt: 'yesterday' }),
       change({ currency: 'EUR', country: 'OTHER_EURO', investment: 'TAXED', taxAnswers: {} }),
     ]);

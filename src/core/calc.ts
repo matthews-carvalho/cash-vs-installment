@@ -61,10 +61,15 @@ export interface OfferCost {
   decision: Decision;
 }
 
+/** Offers are named by their position in the list. */
 export interface Comparison {
+  /** One per offer, in the order of the list. */
   costs: OfferCost[];
-  /** `null` if both offers cost the same. */
-  bestOffer: 0 | 1 | null;
+  /** Every offer, from the cheapest to the most expensive. */
+  ranking: number[];
+  /** The start of `ranking`: the offers that cost the least, to the cent. Usually only one. */
+  bestOffers: number[];
+  /** Difference to the next offer in `ranking`. */
   savings: number;
   isNearTie: boolean;
 }
@@ -229,7 +234,7 @@ export function breakEvenRate(offer: Plan, rule: TaxRule): number | null {
 export const implicitYearlyRate = (offer: Plan) => breakEvenRate(offer, NO_TAX);
 
 /**
- * Compares two offers for the same product by Cost Today (PRD §5.2.7). Every option starts
+ * Compares two or more offers for the same product by Cost Today (PRD §5.2.7). Every option starts
  * with the same money and ends on the same day.
  */
 export function compareOffers(offers: Plan[], yearlyRate: number, rule: TaxRule): Comparison {
@@ -261,13 +266,19 @@ export function compareOffers(offers: Plan[], yearlyRate: number, rule: TaxRule)
     };
   });
 
-  const bestCosts = costs.map((cost) => cost.bestCost);
-  const lowest = Math.min(...bestCosts);
-  const savings = Math.max(...bestCosts) - lowest;
+  const [lowest, next] = costs.map((cost) => cost.bestCost).sort((a, b) => a - b);
+  const extra = (index: number) => cents(costs[index].bestCost - lowest);
+  // Among offers that cost the same, one that can be paid in cash goes first, because it's simpler.
+  const inInstallments = (index: number) => Number(costs[index].decision === 'INSTALLMENTS');
+  const ranking = costs
+    .map((_, index) => index)
+    .sort((a, b) => extra(a) - extra(b) || inInstallments(a) - inInstallments(b));
+  const savings = next - lowest;
   const lowestCashPrice = Math.min(...offers.map((offer) => offer.cashPrice));
   return {
     costs,
-    bestOffer: cents(savings) === 0 ? null : (bestCosts.indexOf(lowest) as 0 | 1),
+    ranking,
+    bestOffers: ranking.filter((index) => extra(index) === 0),
     savings,
     isNearTie: savings < NEAR_TIE_THRESHOLD * lowestCashPrice,
   };

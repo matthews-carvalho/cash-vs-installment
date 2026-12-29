@@ -13,6 +13,7 @@
     "exportPdf": "Exportar PDF",
     "edit": "Editar valores",
     "version": "Versão {{version}}",
+    "list": "{{items}} e {{last}}",
     "estimateOnly": "Estimativa apenas, não é recomendação financeira nem tributária."
   },
   "tabs": {
@@ -151,8 +152,10 @@
     "customRate": "Imposto sobre juros",
     "customRateHint": "Digite 0 se o seu país não cobra imposto direto sobre os juros.",
     "compare": "Comparar com outra oferta",
-    "removeOffer": "Remover oferta B",
+    "addOffer": "Adicionar outra oferta",
+    "removeOffer": "Remover oferta {{letter}}",
     "checkFields": "Confira os campos em vermelho.",
+    "checkFieldsOf": "Confira os campos em vermelho: {{offers}}.",
     "errors": {
       "required": "Campo obrigatório",
       "countryRequired": "Escolha o país",
@@ -221,11 +224,14 @@
   "comparison": {
     "title": "Comparação",
     "bestOffer": "Melhor oferta: {{store}}",
+    "bestOffers": "Melhores ofertas: {{stores}}",
     "payCash": "À vista por {{price}}",
     "savings": "{{savings}} mais barato, em dinheiro de hoje, que o melhor preço de {{store}}.",
-    "sameCost": "As duas ofertas custam o mesmo",
+    "savingsOverSecond": "{{savings}} mais barato, em dinheiro de hoje, que a segunda melhor: {{store}}.",
+    "sameCost": "As ofertas custam o mesmo",
     "sameCostSubtitle": "Cada uma custa {{cost}} em dinheiro de hoje.",
-    "options": "As quatro opções",
+    "nearTie": "É praticamente um empate entre as melhores ofertas. Escolha a mais simples.",
+    "options": "Ofertas, da mais barata à mais cara",
     "offer": "Oferta",
     "wayToPay": "Forma de pagar",
     "totalPaid": "Total pago",
@@ -260,6 +266,7 @@
     "clearAll": "Limpar tudo",
     "netAdvantage": "Vantagem de parcelar: {{amount}}",
     "savings": "Economia de {{amount}}",
+    "tie": "Empate entre as melhores ofertas",
     "editEntry": "Editar valores de {{name}}",
     "deleteEntry": "Excluir {{name}}"
   },
@@ -279,7 +286,7 @@
     "historyCleared": "Histórico limpo"
   },
   "about": {
-    "description": "Cash vs. Installments ajuda você a decidir se vale mais a pena pagar uma compra à vista ou investir o valor total e pagar em parcelas. Também mostra qual de duas lojas tem a melhor oferta para o mesmo produto.",
+    "description": "Cash vs. Installments ajuda você a decidir se vale mais a pena pagar uma compra à vista ou investir o valor total e pagar em parcelas. Também compara as ofertas de várias lojas para o mesmo produto e mostra qual é a melhor.",
     "methodTitle": "Como funciona",
     "method": "O app simula as duas opções para quem tem o dinheiro hoje. Parcelando, você investe o total e resgata uma parcela por mês. À vista, você paga e investe o que sobra. No dia da última parcela, vence a opção que deixa mais dinheiro, já sem o imposto sobre os rendimentos.",
     "exampleTitle": "Exemplo prático",
