@@ -4,9 +4,11 @@
  *
  * When a rule changes, keep the old version and add the new one with its start date, so saved
  * calculations can be rebuilt with the rules of their day. To add a country, add an entry to
- * COUNTRIES and its names to the locale files. The engine doesn't change.
+ * COUNTRIES and its names to the locale files. The engine doesn't change. People only see the
+ * countries of the currencies in offered.ts.
  */
 
+import { OFFERED_CURRENCIES } from './offered';
 import type {
   Country,
   CurrencyCode,
@@ -76,7 +78,8 @@ export const UK_ALLOWANCE: Record<IncomeBand, number> = { BASIC: 1000, HIGHER: 5
 /** United Kingdom: savings rates, oldest first. */
 const UK_SAVINGS_RATES: { from: string; rates: Record<IncomeBand, number> }[] = [
   { from: '0000-01-01', rates: { BASIC: 0.2, HIGHER: 0.4, ADDITIONAL: 0.45 } },
-  // October 2026 budget. Confirm before release that the Finance Bill 2026-27 became law.
+  // October 2026 budget. It wasn't law yet on December 29, 2026: before offering GBP, confirm that
+  // the Finance Bill 2026-27 passed with these rates.
   { from: '2027-04-06', rates: { BASIC: 0.24, HIGHER: 0.44, ADDITIONAL: 0.49 } },
 ];
 
@@ -190,6 +193,10 @@ export const COUNTRIES: Record<Country, CountryRules> = {
 };
 
 export const COUNTRY_CODES = Object.keys(COUNTRIES) as Country[];
+
+export const OFFERED_COUNTRIES = COUNTRY_CODES.filter((code) =>
+  OFFERED_CURRENCIES.includes(COUNTRIES[code].currency),
+);
 
 export const EURO_COUNTRIES = COUNTRY_CODES.filter((code) => COUNTRIES[code].currency === 'EUR');
 

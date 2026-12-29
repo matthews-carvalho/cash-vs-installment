@@ -10,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { monthlyRate } from '@/core/calc';
 import { effectiveRateOf, evaluateOffer } from '@/core/evaluate';
-import { COUNTRY_CODES, TAX_RULES_CHECKED_ON } from '@/core/tax-rules';
+import { OFFERED_COUNTRIES, TAX_RULES_CHECKED_ON } from '@/core/tax-rules';
 import type { Calculation } from '@/core/types';
 import { formatCurrency, formatDate, formatPercent } from '@/utils/format';
 import {
@@ -114,9 +114,11 @@ export default function AboutScreen() {
       </Card>
 
       <Card>
-        <ThemedText type="smallBold">{t('about.countriesTitle')}</ThemedText>
+        <ThemedText type="smallBold">
+          {t(OFFERED_COUNTRIES.length > 1 ? 'about.countriesTitle' : 'about.countryTitle')}
+        </ThemedText>
         <ThemedText themeColor="textSecondary">
-          {COUNTRY_CODES.map((code) => t(`countries.${code}`)).join(', ')}
+          {OFFERED_COUNTRIES.map((code) => t(`countries.${code}`)).join(', ')}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {t('about.taxRulesDate', { date: formatDate(TAX_RULES_CHECKED_ON) })}

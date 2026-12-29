@@ -268,7 +268,7 @@
     "defaultCurrencyHint": "Usada em novos cálculos. Os cálculos salvos não mudam.",
     "defaultEuroCountry": "País padrão para o euro",
     "countryDefaults": "Padrões das opções avançadas",
-    "countryDefaultsHint": "Preenchem os novos cálculos de cada país.",
+    "countryDefaultsHint": "Preenchem os novos cálculos.",
     "theme": "Tema",
     "themeSystem": "Sistema",
     "themeLight": "Claro",
@@ -291,8 +291,9 @@
     "decision": "Decisão",
     "firstRowsTitle": "Primeiros meses da tabela de amortização",
     "countriesTitle": "Países atendidos",
+    "countryTitle": "País atendido",
     "taxRulesDate": "Regras de imposto verificadas em {{date}}.",
     "limitsTitle": "Limites do cálculo",
-    "limits": "O rendimento é considerado constante. Inflação, câmbio e tarifas não entram na conta."
+    "limits": "O rendimento é considerado constante. Inflação, câmbio e tarifas não entram na conta. Para uma compra em outra moeda, converta os preços antes."
   }
 }

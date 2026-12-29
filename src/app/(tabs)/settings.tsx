@@ -10,11 +10,11 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Collapsible } from '@/components/ui/collapsible';
 import { useSettings } from '@/context/settings-context';
-import { COUNTRY_CODES, EURO_COUNTRIES, countryOf } from '@/core/tax-rules';
+import { EURO_COUNTRIES, OFFERED_COUNTRIES, countryOf } from '@/core/tax-rules';
 import type { Country } from '@/core/types';
 import { clearHistory } from '@/storage/repository';
 import type { ThemePreference } from '@/storage/settings';
-import { CURRENCY_CODES } from '@/utils/currencies';
+import { currencyChoices } from '@/utils/currencies';
 import { currencySymbol } from '@/utils/format';
 
 export default function SettingsScreen() {
@@ -24,6 +24,7 @@ export default function SettingsScreen() {
   const [chosenCountry, setChosenCountry] = useState<Country | null>(null);
   const [clearing, setClearing] = useState(false);
   const [cleared, setCleared] = useState(false);
+  const currencies = currencyChoices();
 
   // Starts with the country new calculations use.
   const country = chosenCountry ?? countryOf(defaultCurrency) ?? defaultEuroCountry ?? 'BR';
@@ -32,36 +33,40 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <Card>
-        <OptionChips
-          label={t('settings.defaultCurrency')}
-          value={defaultCurrency}
-          onChange={(currency) => update({ defaultCurrency: currency })}
-          options={CURRENCY_CODES.map((code) => {
-            const symbol = currencySymbol(code);
-            return { value: code, label: symbol === code ? code : `${symbol} ${code}` };
-          })}
-          hint={t('settings.defaultCurrencyHint')}
-        />
-        {countryOf(defaultCurrency) === null ? (
+      {currencies.length > 1 ? (
+        <Card>
           <OptionChips
-            label={t('settings.defaultEuroCountry')}
-            value={defaultEuroCountry}
-            onChange={(code) => update({ defaultEuroCountry: code })}
-            options={countryOptions(EURO_COUNTRIES)}
+            label={t('settings.defaultCurrency')}
+            value={defaultCurrency}
+            onChange={(currency) => update({ defaultCurrency: currency })}
+            options={currencies.map((code) => {
+              const symbol = currencySymbol(code);
+              return { value: code, label: symbol === code ? code : `${symbol} ${code}` };
+            })}
+            hint={t('settings.defaultCurrencyHint')}
           />
-        ) : null}
-      </Card>
+          {countryOf(defaultCurrency) === null ? (
+            <OptionChips
+              label={t('settings.defaultEuroCountry')}
+              value={defaultEuroCountry}
+              onChange={(code) => update({ defaultEuroCountry: code })}
+              options={countryOptions(EURO_COUNTRIES)}
+            />
+          ) : null}
+        </Card>
+      ) : null}
 
       <Collapsible
         title={t('settings.countryDefaults')}
         summary={t('settings.countryDefaultsHint')}>
-        <OptionChips
-          label={t('input.country')}
-          value={country}
-          onChange={setChosenCountry}
-          options={countryOptions(COUNTRY_CODES)}
-        />
+        {OFFERED_COUNTRIES.length > 1 ? (
+          <OptionChips
+            label={t('input.country')}
+            value={country}
+            onChange={setChosenCountry}
+            options={countryOptions(OFFERED_COUNTRIES)}
+          />
+        ) : null}
         <CountryDefaultsFields key={country} country={country} />
       </Collapsible>
 

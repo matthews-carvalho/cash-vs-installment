@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Appearance } from 'react-native';
 
+import { addCalculation } from '@/storage/repository';
+
 /** The main flows through the real screens. The figures come from PRD §5.2.9. */
 
 jest.setTimeout(30_000); // the first render loads the whole app
@@ -30,7 +32,7 @@ const calculateCase2 = async () => {
   await screen.findByText('R$ 16,69');
 };
 
-const goTo = (path: '/' | '/history' | '/settings') => act(() => router.navigate(path));
+const goTo = (path: '/' | '/history' | '/settings' | '/about') => act(() => router.navigate(path));
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -130,16 +132,64 @@ it('saves, finds, reopens, edits and deletes a calculation', async () => {
   expect(await screen.findByText('Nenhum cálculo salvo ainda.')).toBeTruthy();
 });
 
-it('starts new calculations with the default country and options', async () => {
+it('starts new calculations with the default options', async () => {
   await goTo('/settings');
-  await press('radio', '€ EUR');
-  await press('radio', 'Alemanha');
   await press('button', /Padrões das opções avançadas/);
-  await press('radio', '9%');
+  await press('radio', 'LCI / LCA');
   await goTo('/');
   await press('button', /Opções avançadas/);
-  expect(screen.getByRole('radio', { name: 'Alemanha' })).toBeChecked();
-  expect(screen.getByRole('radio', { name: '9%' })).toBeChecked();
+  expect(screen.getByRole('radio', { name: 'LCI / LCA' })).toBeChecked();
+});
+
+it('only offers reais, without asking for a currency or a country', async () => {
+  expect(screen.queryByText('Moeda')).toBeNull();
+  await goTo('/settings');
+  await press('button', /Padrões das opções avançadas/);
+  expect(screen.queryByText('Moeda padrão')).toBeNull();
+  expect(screen.queryByText('País')).toBeNull();
+  await goTo('/about');
+  expect(await screen.findByText('Brasil')).toBeTruthy();
+  expect(screen.queryByText(/Estados Unidos/)).toBeNull();
+  await goTo('/history');
+  await press('button', 'Filtros');
+  expect(screen.getByText('Decisão')).toBeTruthy();
+  expect(screen.queryByText('Moeda')).toBeNull();
+});
+
+it('still opens and edits a calculation saved in another currency', async () => {
+  await addCalculation(
+    {
+      calculatedOn: '2026-12-29',
+      currency: 'USD',
+      country: 'US',
+      yearlyInterestRate: 0.04,
+      investment: 'TAXED',
+      taxAnswers: { federalRate: 0.22, stateRate: 0 },
+      offers: [
+        {
+          store: null,
+          cashPrice: 1000,
+          totalInstallment: 1100,
+          numberOfMonths: 12,
+          downPayment: 0,
+          firstPaymentAtPurchase: false,
+        },
+      ],
+    },
+    'Notebook',
+  );
+  await goTo('/history');
+  await press('button', /^Notebook.*Estados Unidos \(USD\)/);
+  expect(await screen.findByText('US$ 1.100,00')).toBeTruthy();
+
+  await press('button', 'Editar valores');
+  expect(await screen.findByRole('radio', { name: 'US$ USD' })).toBeChecked();
+  expect(screen.getAllByRole('radio').map((radio) => radio.props.accessibilityLabel)).toEqual([
+    'R$ BRL',
+    'US$ USD',
+  ]);
+  await press('button', 'Limpar');
+  expect(screen.queryByText('Moeda')).toBeNull();
 });
 
 it('hands the chosen theme to the system, and leaves it to the phone again', async () => {

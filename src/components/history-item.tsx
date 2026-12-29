@@ -17,13 +17,15 @@ import { ThemedText } from './themed-text';
 
 interface HistoryItemProps {
   entry: SavedCalculation;
+  /** Says the country and the currency, where the history has more than one. */
+  showCountry: boolean;
   onOpen: () => void;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 /** A saved calculation. Swiping it to the left asks to delete it, like the button does. */
-export function HistoryItem({ entry, onOpen, onEdit, onDelete }: HistoryItemProps) {
+export function HistoryItem({ entry, showCountry, onOpen, onEdit, onDelete }: HistoryItemProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const swipeable = useRef<SwipeableMethods>(null);
@@ -57,7 +59,8 @@ export function HistoryItem({ entry, onOpen, onEdit, onDelete }: HistoryItemProp
             {name}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {formatDateTime(entry.savedAt)} · {t(`countries.${entry.country}`)} ({currency})
+            {formatDateTime(entry.savedAt)}
+            {showCountry ? ` · ${t(`countries.${entry.country}`)} (${currency})` : null}
           </ThemedText>
           {isComparison(entry) ? (
             <ThemedText type="small" themeColor="textSecondary">

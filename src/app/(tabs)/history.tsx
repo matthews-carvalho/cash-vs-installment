@@ -26,7 +26,7 @@ import type { CurrencyCode, Decision, SavedCalculation } from '@/core/types';
 import { useKeyboardSpace } from '@/hooks/use-keyboard-space';
 import { useTheme } from '@/hooks/use-theme';
 import { clearHistory, deleteCalculation, loadHistory } from '@/storage/repository';
-import { CURRENCY_CODES } from '@/utils/currencies';
+import { currencyChoices } from '@/utils/currencies';
 import { parseDate } from '@/utils/date';
 import { filterHistory } from '@/utils/filter';
 
@@ -59,6 +59,7 @@ export default function HistoryScreen() {
     }, []),
   );
 
+  const currencies = currencyChoices(entries?.map((entry) => entry.currency));
   const decisionLabels = { CASH: t('results.payCash'), INSTALLMENTS: t('results.payInstallments') };
   const from = parseDate(dateFrom);
   const to = parseDate(dateTo);
@@ -125,15 +126,17 @@ export default function HistoryScreen() {
             { value: 'INSTALLMENTS', label: decisionLabels.INSTALLMENTS },
           ]}
         />
-        <OptionChips<Choice<CurrencyCode>>
-          label={t('history.currency')}
-          value={currency}
-          onChange={setCurrency}
-          options={[
-            { value: 'ALL', label: t('history.all') },
-            ...CURRENCY_CODES.map((code) => ({ value: code, label: code })),
-          ]}
-        />
+        {currencies.length > 1 ? (
+          <OptionChips<Choice<CurrencyCode>>
+            label={t('history.currency')}
+            value={currency}
+            onChange={setCurrency}
+            options={[
+              { value: 'ALL', label: t('history.all') },
+              ...currencies.map((code) => ({ value: code, label: code })),
+            ]}
+          />
+        ) : null}
         <View style={styles.dates}>
           <View style={dateStyle}>
             <DateField label={t('history.dateFrom')} value={dateFrom} onChangeText={setDateFrom} />
@@ -184,6 +187,7 @@ export default function HistoryScreen() {
         renderItem={({ item }) => (
           <HistoryItem
             entry={item}
+            showCountry={currencies.length > 1}
             onOpen={() => router.push({ pathname: '/results', params: { id: item.id } })}
             onEdit={() => {
               load(item);

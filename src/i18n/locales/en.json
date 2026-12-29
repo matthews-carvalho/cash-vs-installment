@@ -268,7 +268,7 @@
     "defaultCurrencyHint": "Used in new calculations. Saved ones don't change.",
     "defaultEuroCountry": "Default euro country",
     "countryDefaults": "Advanced option defaults",
-    "countryDefaultsHint": "They fill in the new calculations of each country.",
+    "countryDefaultsHint": "They fill in new calculations.",
     "theme": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",
@@ -291,8 +291,9 @@
     "decision": "Decision",
     "firstRowsTitle": "First months of the amortization table",
     "countriesTitle": "Countries covered",
+    "countryTitle": "Country covered",
     "taxRulesDate": "Tax rules checked on {{date}}.",
     "limitsTitle": "Limits of the calculation",
-    "limits": "The return is considered constant. Inflation, exchange rates and fees aren't included."
+    "limits": "The return is considered constant. Inflation, exchange rates and fees aren't included. For a purchase in another currency, convert the prices first."
   }
 }

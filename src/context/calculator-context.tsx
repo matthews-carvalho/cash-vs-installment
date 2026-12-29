@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
 
 import { emptyForm, formOf, isBlank, type CalcForm } from '@/core/form';
+import { OFFERED_CURRENCIES } from '@/core/offered';
 import type { Calculation } from '@/core/types';
 import {
   NO_ERRORS,
@@ -78,7 +79,8 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
   };
 
   const reset = () => {
-    setForm(emptyForm(settings, form));
+    // An old calculation may be in a currency that is no longer offered.
+    setForm(emptyForm(settings, OFFERED_CURRENCIES.includes(form.currency) ? form : undefined));
     setOpenSections([]);
   };
 

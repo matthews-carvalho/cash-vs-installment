@@ -128,7 +128,7 @@ describe('settings', () => {
   it('loads what was saved', async () => {
     const settings: AppSettings = {
       themePreference: 'dark',
-      defaultCurrency: 'EUR',
+      defaultCurrency: 'BRL',
       defaultEuroCountry: 'IT',
       countryDefaults: {
         IT: { investment: 'GOV_BOND', firstPaymentAtPurchase: true, taxAnswers: {} },
@@ -139,9 +139,9 @@ describe('settings', () => {
     expect(await loadSettings()).toEqual(settings);
   });
 
-  it('loads settings from before v1.5', async () => {
+  it('loads settings from before v1.5, but not a currency that is no longer offered', async () => {
     await store({ themePreference: 'dark', defaultCurrency: 'USD' }, 'cvi:settings');
-    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, themePreference: 'dark', defaultCurrency: 'USD' });
+    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, themePreference: 'dark', defaultCurrency: 'BRL' });
   });
 
   it.each([

@@ -26,7 +26,7 @@ import {
 } from '@/core/form';
 import { EURO_COUNTRIES, countryOf } from '@/core/tax-rules';
 import { hasErrors, type Section } from '@/core/validate';
-import { CURRENCY_CODES } from '@/utils/currencies';
+import { currencyChoices } from '@/utils/currencies';
 import { currencySymbol, formatCurrency, formatNumber } from '@/utils/format';
 import { parseDecimal } from '@/utils/parse';
 
@@ -36,6 +36,7 @@ export default function InputScreen() {
   const { form, setForm, errors, isOpen, toggle, calculate, reset } = useCalculator();
   const { currency, country, offers } = form;
   const comparing = offers.length === 2;
+  const currencies = currencyChoices([currency]);
 
   /** Fixes one field, so the errors of the others stay. */
   const change = (patch: Partial<CalcForm>) => setForm({ ...form, ...patch }, { keepErrors: true });
@@ -73,16 +74,18 @@ export default function InputScreen() {
     <Screen>
       <ThemedText themeColor="textSecondary">{t('input.subtitle')}</ThemedText>
 
-      <OptionChips
-        label={t('input.currency')}
-        value={currency}
-        onChange={(next) => setForm(changeCurrency(form, next, settings))}
-        options={CURRENCY_CODES.map((code) => {
-          const symbol = currencySymbol(code);
-          return { value: code, label: symbol === code ? code : `${symbol} ${code}` };
-        })}
-        hint={t('input.currencyHint')}
-      />
+      {currencies.length > 1 ? (
+        <OptionChips
+          label={t('input.currency')}
+          value={currency}
+          onChange={(next) => setForm(changeCurrency(form, next, settings))}
+          options={currencies.map((code) => {
+            const symbol = currencySymbol(code);
+            return { value: code, label: symbol === code ? code : `${symbol} ${code}` };
+          })}
+          hint={t('input.currencyHint')}
+        />
+      ) : null}
       {countryOf(currency) === null ? (
         <OptionChips
           label={t('input.country')}
