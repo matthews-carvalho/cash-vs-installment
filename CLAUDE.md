@@ -104,9 +104,9 @@ result read-only or load it back into the form.
   `app/_layout.tsx` styles Android's bars, and `SettingsProvider` hands the chosen theme over.
 - **Currency is per-calculation**, symbol-only (no FX conversion). Format through
   `utils/format.ts` (Intl), never manual string concatenation.
-- **Only reais are offered, but every currency still works.** `core/offered.ts` decides. A
-  selector with a single option isn't shown, and a saved calculation in another currency still
-  opens and can be edited. Keep the other countries' rules, texts and tests in the code.
+- **Only reais are offered, but every currency still works.** A selector with a single option isn't
+  shown, and a saved calculation in another currency still opens and can be edited. Keep the other
+  countries' rules, texts and tests in the code. See "Adding a currency" below.
 - **Scrolling goes through `Screen`** (or `useKeyboardSpace` for a list). Android draws the
   keyboard over the app, and a plain `ScrollView` would hide the lower fields behind it.
 - **`withPageTitle` must return the same structure on every render**, or React rebuilds the
@@ -137,6 +137,65 @@ reference cases. Reference trace (case 2: Brazil, CDB, cash 1808.04 / total 1903
   only valid inputs that reach it are long plans with almost no interest under Italy's stamp
   duty, as in `report.test.ts`.
 
+## Adding a currency
+
+`src/core/offered.ts` decides which currencies people can choose. It is a single list:
+
+```ts
+export const OFFERED_CURRENCIES: CurrencyCode[] = ['BRL'];
+```
+
+The app can already calculate in `BRL`, `USD`, `EUR`, `GBP` and `ARS`. Once one of them is in the
+list, everything else appears by itself: the selectors in the form and in Settings, the history
+filter and the countries in About. The work is in making sure that its rules are still right.
+
+Taking a code out of the list hides the currency again. Its saved calculations still open and can be
+edited, and whoever had it as the default currency goes back to reais.
+
+### One the app already knows
+
+1. **Check the tax rules** of every country that uses it against the sources in PRD §5.2.3. For
+   `GBP`, also confirm that the savings rates from April 6, 2027 became law. On December 29, 2026
+   they were still a bill.
+2. **Put what changed in `core/tax-rules.ts`.** Keep the old rates and add the new ones with the date
+   they start, as `UK_SAVINGS_RATES` does, because a saved calculation is rebuilt with the rules of
+   its day. Cover the new rates in `core/calc.test.ts`.
+3. **Set `TAX_RULES_CHECKED_ON`**, in the same file, to the day of the check. About shows that date
+   for every country offered, so check Brazil's rules too.
+4. **Add the code to `OFFERED_CURRENCIES`**, e.g. `['BRL', 'USD']`. Keep `BRL`, which is the default.
+   The order on the screens comes from `CURRENCY_CODES` in `utils/currencies.ts`.
+5. **Update the tests that expect only reais.** They fail once the list has another currency: "only
+   offers reais…" and "still opens and edits a calculation saved in another currency" in
+   `app.test.tsx` and, for `USD`, "…not a currency that is no longer offered" in `storage.test.ts`.
+   `app.currencies.test.tsx` has its own list with all five currencies and stays as it is.
+6. **Update the texts that say the app only works in reais**: README.md and "What this is" above.
+
+### A new one
+
+Do this before the steps above:
+
+1. `core/types.ts`: add the currency to `CurrencyCode` and its country to `Country`.
+2. `core/tax-rules.ts`: add the country to `COUNTRIES`, with its currency and its investments, the
+   default one first. `flat`, `aboveAllowance` and `interestTax` make rules for interest that is
+   taxed as it is earned. For tax on withdrawals, follow `BR_REGRESSIVE`. Set `quotesNominalRate`
+   only if the banks quote a nominal rate for 30-day deposits, as in Argentina.
+3. `utils/currencies.ts`: add the currency to `CURRENCY_CODES`. No test or type check notices if it
+   is missing, but the currency wouldn't show up anywhere.
+4. `i18n/locales/pt-BR.json` and `en.json`: add the names of the country and its investments, and the
+   hint for the rate field. `i18n.test.ts` lists the ones that are missing.
+5. `utils/parse.ts`: add the symbol to `PASTED_SYMBOLS`, so that a pasted price is understood.
+6. `core/calc.test.ts`: add reference cases calculated outside the app.
+
+Some cases need more than data:
+
+- **A tax question that no country asks yet**: once it is in `TaxAnswers`, `tsc` points to three of
+  the places to change. It can't point to `TaxForm`, `taxFormOf`, `validateTaxes`, `COMPLETE_ANSWERS`
+  in `storage/settings.ts` or `taxText` in `utils/report.ts`.
+- **A second country for a currency other than `EUR`**: the form and Settings only ask for the
+  country with `EUR`.
+- **A currency without two decimals**, such as `JPY`: the engine compares amounts to the cent.
+- **A symbol that the PDF fonts lack**, such as ₹: the PDF would leave it out.
+
 ## PDF export
 
 `utils/pdf.ts` uses `pdf-lib`, which gives the same file on every platform. Its web bundle
@@ -150,6 +209,4 @@ Store submission (Play/App Store) is still to be done. The app's id, the same on
 can't change any more once the app is published. PRD §3.2 lists what is out of scope for good, and
 §3.3 what waits for a future version, such as English as the active language.
 
-The other currencies also wait for a future version. Before adding one to `core/offered.ts`, check
-the tax rules of its countries again. For GBP, confirm that the savings rates from April 6, 2027
-became law: on December 29, 2026 they were still a bill (PRD §5.2.3).
+The other currencies also wait for a future version. "Adding a currency" has the steps.
