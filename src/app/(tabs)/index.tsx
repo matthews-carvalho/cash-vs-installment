@@ -203,6 +203,7 @@ export default function InputScreen() {
 }
 
 const styles = StyleSheet.create({
-  offerHeading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  // The button is larger than its icon, so the margins bring the icon closer to the corner.
+  offerHeading: { flexDirection: 'row', alignItems: 'center', margin: -Spacing.two, marginLeft: 0 },
   offerTitle: { flex: 1 },
 });

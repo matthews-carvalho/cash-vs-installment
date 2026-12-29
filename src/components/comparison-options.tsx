@@ -7,7 +7,6 @@ import type { Calculation } from '@/core/types';
 import { useTheme } from '@/hooks/use-theme';
 import { offerName, offerOptions } from '@/utils/report';
 import { AppIcon } from './app-icon';
-import { Card } from './card';
 import { DetailRows } from './detail-rows';
 import { ThemedText } from './themed-text';
 
@@ -23,11 +22,15 @@ export function ComparisonOptions({ calculation, comparison, onOpenOffer }: Comp
   const theme = useTheme();
 
   return (
-    <Card>
-      <ThemedText type="smallBold">{t('comparison.options')}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {t('comparison.costTodayHint')}
-      </ThemedText>
+    <>
+      <View>
+        <ThemedText type="smallBold" accessibilityRole="header">
+          {t('comparison.options')}
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('comparison.costTodayHint')}
+        </ThemedText>
+      </View>
       {comparison.ranking.map((index) => {
         const store = offerName(calculation, index);
         return (
@@ -38,7 +41,7 @@ export function ComparisonOptions({ calculation, comparison, onOpenOffer }: Comp
             accessibilityHint={t('comparison.openOffer', { store })}
             style={({ pressed }) => [
               styles.offer,
-              { backgroundColor: theme.background, borderColor: theme.control },
+              { backgroundColor: theme.backgroundElement, borderColor: theme.control },
               pressed && styles.pressed,
             ]}>
             <View style={styles.store}>
@@ -52,8 +55,9 @@ export function ComparisonOptions({ calculation, comparison, onOpenOffer }: Comp
                 key={option.way}
                 style={[
                   styles.option,
-                  { borderColor: option.isBest ? theme.success : theme.border },
-                  option.isBest && { backgroundColor: theme.successBg },
+                  option.isBest
+                    ? { backgroundColor: theme.successBg, borderColor: theme.success }
+                    : { backgroundColor: theme.background, borderColor: theme.border },
                 ]}>
                 <View style={styles.way}>
                   <ThemedText type="smallBold" style={styles.wayName}>
@@ -82,12 +86,12 @@ export function ComparisonOptions({ calculation, comparison, onOpenOffer }: Comp
           </Pressable>
         );
       })}
-    </Card>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  offer: { borderWidth: 1, borderRadius: 14, padding: Spacing.three, gap: Spacing.two },
+  offer: { borderWidth: 1, borderRadius: 16, padding: Spacing.three, gap: Spacing.two },
   pressed: { opacity: 0.8 },
   store: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   // Without the minimum, a long word pushes the row out of a narrow browser window.

@@ -11,7 +11,7 @@ import {
   type OfferResult,
 } from '@/core/evaluate';
 import { COUNTRIES, isTaxed, taxQuestions } from '@/core/tax-rules';
-import type { Calculation, Country, Decision, Offer } from '@/core/types';
+import type { Calculation, Country, Offer } from '@/core/types';
 import i18n from '@/i18n';
 import { formatCurrency, formatNumber, formatPercent, formatTaxRate } from './format';
 
@@ -228,10 +228,11 @@ export interface Option {
   firstPayment?: string;
   totalPaid: string;
   costToday: string;
+  /** Nothing in the comparison costs less. */
   isBest: boolean;
 }
 
-/** The two ways to pay one of the offers of a comparison (PRD §5.3.2). */
+/** The two ways to pay one of the offers of a comparison, the better one first (PRD §5.3.2). */
 export function offerOptions(
   calculation: Calculation,
   comparison: ComparisonResult,
@@ -239,24 +240,25 @@ export function offerOptions(
 ): Option[] {
   const { currency, offers } = calculation;
   const offer = offers[index];
-  const cost = comparison.costs[index];
-  const isBest = (decision: Decision) =>
-    comparison.bestOffers.includes(index) && cost.decision === decision;
-  return [
+  const { cashCost, installmentsCost, decision } = comparison.costs[index];
+  const isBest = (way: typeof decision) =>
+    decision === way && comparison.bestOffers.includes(index);
+  const options = [
     {
       way: t('comparison.cash'),
       totalPaid: formatCurrency(offer.cashPrice, currency),
-      costToday: formatCurrency(cost.cashCost, currency),
+      costToday: formatCurrency(cashCost, currency),
       isBest: isBest('CASH'),
     },
     {
       way: planText(offer, calculation),
       firstPayment: firstPaymentText(offer),
       totalPaid: formatCurrency(offer.totalInstallment, currency),
-      costToday: formatCurrency(cost.installmentsCost, currency),
+      costToday: formatCurrency(installmentsCost, currency),
       isBest: isBest('INSTALLMENTS'),
     },
   ];
+  return decision === 'CASH' ? options : options.reverse();
 }
 
 export interface Notice {

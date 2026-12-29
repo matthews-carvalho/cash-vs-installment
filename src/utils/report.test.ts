@@ -136,17 +136,17 @@ describe('a comparison', () => {
     ]);
   });
 
-  it('lists the four options and highlights only the best', () => {
+  it('lists the four options, each offer with its better way to pay first, and highlights the best', () => {
     const comparison = evaluateComparison(TV);
     const options = [0, 1].flatMap((index) => offerOptions(TV, comparison, index));
     expect(plain(options.map(({ way, totalPaid, costToday }) => [way, totalPaid, costToday]))).toEqual([
       ['À vista', 'R$ 854,91', 'R$ 854,91'],
       ['7x de R$ 128,56', 'R$ 899,90', 'R$ 867,98'],
-      ['À vista', 'R$ 930,57', 'R$ 930,57'],
       ['18x de R$ 51,70', 'R$ 930,60', 'R$ 851,87'],
+      ['À vista', 'R$ 930,57', 'R$ 930,57'],
     ]);
-    expect(options.map((option) => option.isBest)).toEqual([false, false, false, true]);
-    expect(options.map((option) => option.firstPayment)).toEqual([undefined, 'Em 30 dias', undefined, 'Em 30 dias']);
+    expect(options.map((option) => option.isBest)).toEqual([false, false, true, false]);
+    expect(options.map((option) => option.firstPayment)).toEqual([undefined, 'Em 30 dias', 'Em 30 dias', undefined]);
   });
 
   it('says when the offers cost the same, and highlights the best way to pay each', () => {
