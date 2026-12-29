@@ -3,8 +3,8 @@
 A mobile-first financial utility that helps consumers decide whether to **pay cash**
 or **pay in installments** for a purchase. It simulates both options for someone who has
 the money today, including the tax on what the money earns meanwhile, and recommends the
-one that leaves more at the end. It can also compare the offers of two stores for the same
-product.
+one that leaves more at the end. It can also compare offers for the same product, from as many
+stores as you want.
 
 It works in reais, with Brazil's investments and tax rules. The code also has the rules of the
 United States, the United Kingdom, Argentina and the euro countries, for a future version.
@@ -92,8 +92,8 @@ Paying cash invests what is left of the same money. On the day of the last insta
 option with more money wins. The app also shows the break-even rate: the yearly return above
 which paying in installments wins.
 
-Two offers are compared by what each would cost in today's money. The **About** screen shows a
-fully worked example computed by the same engine.
+Offers are compared by what each would cost in today's money. The **About** screen shows a fully
+worked example computed by the same engine.
 
 The tax rules are in `src/core/tax-rules.ts`, and `src/core/offered.ts` lists the currencies the
 app offers. Results are estimates, not financial or tax advice.

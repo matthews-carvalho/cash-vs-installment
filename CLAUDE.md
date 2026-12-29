@@ -7,13 +7,17 @@ Guidance for working in this repository.
 **Cash vs. Installments** — an Expo (React Native) + Expo Router + TypeScript app that
 tells a consumer whether paying **cash** or **in installments** is better, by comparing the
 money each option leaves on the day of the last installment, after the tax on what the money
-earned meanwhile. It also compares two stores' offers for the same product. Mobile-first,
-runs on Android/iOS/web from one codebase. Fully offline, no account, all data on-device.
-Primary language pt-BR; English bundle ready.
+earned meanwhile. It also compares offers for the same product, from as many stores as people
+want. Mobile-first, runs on Android/iOS/web from one codebase. Fully offline, no account, all
+data on-device. Primary language pt-BR; English bundle ready.
 
 The spec is `docs/CashVsInstallments_PRD_v1.5.md`. It replaces the older versions and the
-spreadsheet next to it wherever they disagree (PRD §11). One decision is newer than the PRD: since
-December 29, 2026 the app offers only reais, although the PRD describes five currencies.
+spreadsheet next to it wherever they disagree (PRD §11). Two decisions from December 29, 2026 are
+newer than the PRD:
+
+- **Only reais are offered**, although the PRD describes five currencies.
+- **Any number of offers can be compared**, although the PRD describes two (§5.1.4, §5.2.7, §5.3.2
+  and §8) and leaves more for a future version (§3.3).
 
 ## Environment — read this first
 
@@ -48,7 +52,7 @@ src/
     _layout.tsx        # root: GestureHandlerRootView > SettingsProvider > CalculatorProvider > Stack
     (tabs)/            # bottom tabs: index (Calculate), history, settings, about
     results.tsx        # pushed screen: the current calculation, a saved one in read-only mode
-                       # (?id=…), or one offer of a comparison (?offer=0|1)
+                       # (?id=…), or one offer of a comparison (?offer=…, its position)
     +html.tsx          # page around the web app; registers the service worker
     +not-found.tsx     # unknown addresses go to the calculator
   core/                # PURE domain logic, no React Native imports
@@ -107,6 +111,11 @@ result read-only or load it back into the form.
 - **Only reais are offered, but every currency still works.** A selector with a single option isn't
   shown, and a saved calculation in another currency still opens and can be edited. Keep the other
   countries' rules, texts and tests in the code. See "Adding a currency" below.
+- **An offer is known by its position in the list**: in the form, its errors and open sections, the
+  ranking, `?offer=` and saved comparisons. Show it with `offerName` from `utils/report.ts`, which
+  also tells apart two offers from the same store.
+- **There is no limit of offers**, so nothing may assume two, and typing in one must not draw the
+  others again. `OfferCard` takes care of that as long as the functions it gets stay the same.
 - **Scrolling goes through `Screen`** (or `useKeyboardSpace` for a list). Android draws the
   keyboard over the app, and a plain `ScrollView` would hide the lower fields behind it.
 - **`withPageTitle` must return the same structure on every render**, or React rebuilds the
