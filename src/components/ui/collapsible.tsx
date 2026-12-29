@@ -48,7 +48,8 @@ export function Collapsible({ children, title, summary, open, onToggle }: Collap
 }
 
 const styles = StyleSheet.create({
-  section: { borderWidth: 1, borderRadius: 14 },
+  // Isolated for the same reason as Card.
+  section: { borderWidth: 1, borderRadius: 14, isolation: 'isolate' },
   heading: {
     flexDirection: 'row',
     alignItems: 'center',

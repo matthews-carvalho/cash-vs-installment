@@ -24,5 +24,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     padding: Spacing.four,
     gap: Spacing.three,
+    // On Android the Tab key only goes through the fields in order if the card holds them together.
+    isolation: 'isolate',
   },
 });
