@@ -6,12 +6,19 @@ the money today, including the tax on what the money earns meanwhile, and recomm
 one that leaves more at the end. It can also compare the offers of two stores for the same
 product.
 
-It covers Brazil, the United States, the United Kingdom, Argentina and the euro countries,
-each with its own investments and tax rules.
+It works in reais, with Brazil's investments and tax rules. The code also has the rules of the
+United States, the United Kingdom, Argentina and the euro countries, for a future version.
 
 Built with **Expo (React Native) + Expo Router + TypeScript**. One codebase targets
 Android, iOS, and the web. Fully offline, no account required; all data stays on the
 device. Primary language is Portuguese (pt-BR), with an English bundle ready.
+
+## Download
+
+**[Baixar para Android · Download for Android](https://github.com/matthews-carvalho/cash-vs-installment/releases/latest)**
+
+For 64-bit phones with Android 7 or newer. The page explains, in Portuguese, how to install and
+update the app.
 
 ## Requirements
 
@@ -57,6 +64,7 @@ $ANDROID_HOME/build-tools/36.0.0/apksigner sign --ks <your key> \
 adb install -r cash-vs-installments.apk
 ```
 
+- Before building a new version, raise `version` and `android.versionCode` in `app.json`.
 - Sign every version with the same key. Android refuses an update signed with another one, and
   uninstalling the app deletes its history.
 - `prebuild` also changes the `android` and `ios` scripts in `package.json`. Discard that change.
@@ -87,5 +95,5 @@ which paying in installments wins.
 Two offers are compared by what each would cost in today's money. The **About** screen shows a
 fully worked example computed by the same engine.
 
-The tax rules are in `src/core/tax-rules.ts`. Results are estimates, not financial or tax
-advice.
+The tax rules are in `src/core/tax-rules.ts`, and `src/core/offered.ts` lists the currencies the
+app offers. Results are estimates, not financial or tax advice.

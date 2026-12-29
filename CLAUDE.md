@@ -12,7 +12,8 @@ runs on Android/iOS/web from one codebase. Fully offline, no account, all data o
 Primary language pt-BR; English bundle ready.
 
 The spec is `docs/CashVsInstallments_PRD_v1.5.md`. It replaces the older versions and the
-spreadsheet next to it wherever they disagree (PRD §11).
+spreadsheet next to it wherever they disagree (PRD §11). One decision is newer than the PRD: since
+December 29, 2026 the app offers only reais, although the PRD describes five currencies.
 
 ## Environment — read this first
 
@@ -53,6 +54,7 @@ src/
   core/                # PURE domain logic, no React Native imports
     calc.ts            # the calculation engine (PRD §5.2) — single source of truth
     tax-rules.ts       # countries, investments and their taxes (PRD §5.2.3), by date
+    offered.ts         # the currencies people can choose: only BRL for now
     evaluate.ts        # runs the engine for a Calculation, with its country's rule and rate
     form.ts            # the input form as typed, and what each change does to the other fields
     validate.ts        # form -> Calculation or i18n error keys; also checks stored calculations
@@ -74,6 +76,7 @@ src/
     pdf.ts             # draws the PDF; export.ts shares files on phones, export.web.ts downloads
   constants/theme.ts   # Colors (light/dark), Spacing, Fonts
   app.test.tsx         # the main flows, through the real routes
+  app.currencies.test.tsx  # what the screens show only when several currencies are offered
 scripts/make-offline.mjs  # adds the service worker to the web build
 ```
 
@@ -101,6 +104,9 @@ result read-only or load it back into the form.
   `app/_layout.tsx` styles Android's bars, and `SettingsProvider` hands the chosen theme over.
 - **Currency is per-calculation**, symbol-only (no FX conversion). Format through
   `utils/format.ts` (Intl), never manual string concatenation.
+- **Only reais are offered, but every currency still works.** `core/offered.ts` decides. A
+  selector with a single option isn't shown, and a saved calculation in another currency still
+  opens and can be edited. Keep the other countries' rules, texts and tests in the code.
 - **Scrolling goes through `Screen`** (or `useKeyboardSpace` for a list). Android draws the
   keyboard over the app, and a plain `ScrollView` would hide the lower fields behind it.
 - **`withPageTitle` must return the same structure on every render**, or React rebuilds the
@@ -143,3 +149,7 @@ non-Latin letters, so those are left out of names.
 Store submission (Play/App Store) is still to be done. The app's id, the same on Android and iOS,
 can't change any more once the app is published. PRD §3.2 lists what is out of scope for good, and
 §3.3 what waits for a future version, such as English as the active language.
+
+The other currencies also wait for a future version. Before adding one to `core/offered.ts`, check
+the tax rules of its countries again. For GBP, confirm that the savings rates from April 6, 2027
+became law: on December 29, 2026 they were still a bill (PRD §5.2.3).
