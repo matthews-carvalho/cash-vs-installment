@@ -19,6 +19,8 @@ export async function shareImage(
   name?: string,
 ): Promise<void> {
   const url = await captureRef(view, { format: 'png', quality: 1, result: 'data-uri' });
+  // Browsers limit how tall an image can be. With dozens of offers it can come out empty.
+  if (!url.startsWith('data:image/png')) throw new Error('The browser could not draw the image');
   download(url, `${fileName(calculation, name)}.png`);
 }
 
