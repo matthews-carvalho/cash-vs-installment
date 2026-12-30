@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View, type FocusEvent } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { rateText, type CalcForm } from '@/core/form';
@@ -19,6 +19,19 @@ interface RateFieldProps {
 }
 
 /**
+ * `selectTextOnFocus` for the web. The one of react-native-web would also select a digit typed
+ * right after the focus, and the next digit would replace it.
+ */
+function selectText({ target }: FocusEvent) {
+  const field = target as unknown as HTMLInputElement;
+  const { value } = field;
+  // The browser only puts the cursor where the user clicked after this event.
+  setTimeout(() => {
+    if (field === document.activeElement && field.value === value) field.select();
+  });
+}
+
+/**
  * The yearly return of the investment. The app fills it in with the reference rate and says where
  * that comes from. The user can type another, and go back to it (PRD §5.1.6).
  */
@@ -27,6 +40,8 @@ export function RateField({ form, reference, error, onChange }: RateFieldProps) 
   const value = rateText(form, reference);
   const typical = reference?.isTypical ? reference : null;
   const isTypicalRate = typical !== null && parseDecimal(value) === typical.percent;
+  // A rate that the user didn't type gives way to the first digit.
+  const selectsText = isTypicalRate && form.yearlyRate === null;
 
   return (
     <View style={{ gap: Spacing.one }}>
@@ -36,8 +51,8 @@ export function RateField({ form, reference, error, onChange }: RateFieldProps) 
         onChangeText={onChange}
         suffix="%"
         placeholder={formatNumber(0)}
-        // A rate the user didn't type gives way to the first digit.
-        selectTextOnFocus={form.yearlyRate === null}
+        selectTextOnFocus={selectsText && Platform.OS !== 'web'}
+        onFocus={selectsText && Platform.OS === 'web' ? selectText : undefined}
         hint={
           isTypicalRate
             ? t(`input.reference.${typical.code}`, { date: formatDate(typical.date) })
