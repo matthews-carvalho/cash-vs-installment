@@ -4,4 +4,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 
+// The tests run offline, unless they use mockCentralBank from jest/central-bank.js.
+global.fetch = jest.fn(() => Promise.reject(new TypeError('Network request failed')));
+
 jest.mock('expo-crypto', () => ({ getRandomValues: require('crypto').randomFillSync }));

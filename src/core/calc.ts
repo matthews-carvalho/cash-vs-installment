@@ -82,6 +82,7 @@ const BISECTION_STEPS = 60;
 export const cents = (value: number) => Math.round(value * 100);
 
 export const monthlyRate = (yearlyRate: number) => (1 + yearlyRate) ** (1 / 12) - 1;
+export const yearlyFromMonthly = (rate: number) => (1 + rate) ** 12 - 1;
 
 /** Argentina quotes a nominal rate (TNA) for 30-day deposits. */
 export const tnaToEffective = (tna: number) => (1 + (tna * 30) / 365) ** (365 / 30) - 1;

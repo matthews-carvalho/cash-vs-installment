@@ -4,6 +4,7 @@
  */
 
 import { amountText, percentText } from '@/utils/format';
+import type { Reference } from './reference-rates';
 import { countryOf, defaultAnswers, investmentsOf } from './tax-rules';
 import type {
   Calculation,
@@ -38,7 +39,8 @@ export interface CalcForm {
   currency: CurrencyCode;
   /** `null` while the user hasn't chosen a euro country. */
   country: Country | null;
-  yearlyRate: string;
+  /** `null` until the user types one. Meanwhile, it is the reference rate of the investment. */
+  yearlyRate: string | null;
   investment: Investment;
   taxes: TaxForm;
   /** One offer, or as many as the user compares. */
@@ -105,7 +107,7 @@ export function emptyForm(
   return {
     currency,
     country,
-    yearlyRate: '',
+    yearlyRate: null,
     investment: defaults.investment,
     taxes: taxFormOf(country ?? 'OTHER_EURO', defaults.taxAnswers),
     offers: [emptyOffer(defaults.firstPaymentAtPurchase)],
@@ -119,7 +121,7 @@ const defaultCountry = (currency: CurrencyCode, settings: FormDefaults) =>
 export function isBlank(form: CalcForm): boolean {
   return (
     form.offers.length === 1 &&
-    form.yearlyRate === '' &&
+    !form.yearlyRate &&
     Object.values(form.offers[0]).every((value) => typeof value === 'boolean' || value === '')
   );
 }
@@ -150,10 +152,14 @@ function moveTo(
   const fresh = emptyForm(settings, place);
   return {
     ...fresh,
-    yearlyRate: clearRate ? '' : form.yearlyRate,
+    yearlyRate: clearRate ? null : form.yearlyRate,
     offers: isBlank(form) ? fresh.offers : form.offers,
   };
 }
+
+/** The text of the rate field: what the user typed or, until then, the reference rate. */
+export const rateText = ({ yearlyRate }: CalcForm, reference: Reference | null): string =>
+  yearlyRate ?? (reference?.isTypical ? amountText(reference.percent) : '');
 
 /** Changing the UK income tax band resets the tax-free interest to the band's default. */
 export function changeIncomeBand(taxes: TaxForm, incomeBand: IncomeBand): TaxForm {
@@ -191,13 +197,17 @@ function offerFormOf(offer: Offer): OfferForm {
   };
 }
 
-/** Fills the form with an existing calculation, to modify it. */
-export function formOf(calculation: Calculation): CalcForm {
+/**
+ * Fills the form with an existing calculation, to modify it. `reference` is the current one of its
+ * investment. A rate equal to it counts as not typed, so it still follows the investment.
+ */
+export function formOf(calculation: Calculation, reference: Reference | null = null): CalcForm {
   const { currency, country, yearlyInterestRate, investment, taxAnswers, offers } = calculation;
+  const isReference = reference?.isTypical && yearlyInterestRate === reference.percent / 100;
   return {
     currency,
     country,
-    yearlyRate: percentText(yearlyInterestRate),
+    yearlyRate: isReference ? null : percentText(yearlyInterestRate),
     investment,
     taxes: taxFormOf(country, taxAnswers),
     offers: offers.map(offerFormOf),

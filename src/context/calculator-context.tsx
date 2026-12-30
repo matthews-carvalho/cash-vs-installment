@@ -5,11 +5,13 @@ import {
   emptyForm,
   formOf,
   isBlank,
+  rateText,
   removeOffer,
   type CalcForm,
   type OfferForm,
 } from '@/core/form';
 import { OFFERED_CURRENCIES } from '@/core/offered';
+import { referenceFor, type Reference } from '@/core/reference-rates';
 import type { Calculation, CurrentCalculation } from '@/core/types';
 import {
   NO_ERRORS,
@@ -18,6 +20,7 @@ import {
   type FormErrors,
   type Section,
 } from '@/core/validate';
+import { useReferenceRates } from '@/hooks/use-reference-rates';
 import { loadCurrent, newId, saveCurrent } from '@/storage/repository';
 import { today } from '@/utils/date';
 import { useSettings } from './settings-context';
@@ -26,6 +29,8 @@ interface CalculatorContextValue {
   form: CalcForm;
   /** `keepErrors` while the user is fixing fields. Otherwise errors wait for the next try. */
   setForm: (form: CalcForm, options?: { keepErrors: boolean }) => void;
+  /** The reference rate of the investment in the form. `null` if there is none. */
+  reference: Reference | null;
   errors: FormErrors;
   isOpen: (section: Section) => boolean;
   toggle: (section: Section) => void;
@@ -51,6 +56,7 @@ const CalculatorContext = createContext<CalculatorContextValue | undefined>(unde
 export function CalculatorProvider({ children }: PropsWithChildren) {
   const { settings } = useSettings();
   const { defaultCurrency, defaultEuroCountry, countryDefaults } = settings;
+  const rates = useReferenceRates();
   const [form, setFormState] = useState<CalcForm>(() => emptyForm(settings));
   const [showErrors, setShowErrors] = useState(false);
   const [openSections, setOpenSections] = useState<Section[]>([]);
@@ -70,6 +76,12 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     loadCurrent().then((stored) => setCurrent((previous) => previous ?? stored));
   }, []);
+
+  const reference = form.country
+    ? referenceFor(form.country, form.investment, rates, today())
+    : null;
+  /** What the screen shows: the form with the reference rate, unless the user typed another. */
+  const complete = { ...form, yearlyRate: rateText(form, reference) };
 
   const setForm: CalculatorContextValue['setForm'] = (next, options) => {
     setFormState(next);
@@ -105,7 +117,7 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
   };
 
   const calculate = () => {
-    const { calculation, errors } = validateForm(form, today());
+    const { calculation, errors } = validateForm(complete, today());
     setShowErrors(calculation === null);
     if (!calculation) {
       setOpenSections([...openSections, ...sectionsWithErrors(errors)]);
@@ -134,7 +146,8 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
   };
 
   const load: CalculatorContextValue['load'] = (calculation, id, sections = []) => {
-    setForm(formOf(calculation));
+    const { country, investment } = calculation;
+    setForm(formOf(calculation, referenceFor(country, investment, rates, today())));
     setFormId(id);
     setOpenSections(sections);
   };
@@ -144,7 +157,8 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
       value={{
         form,
         setForm,
-        errors: showErrors ? validateForm(form, today()).errors : NO_ERRORS,
+        reference,
+        errors: showErrors ? validateForm(complete, today()).errors : NO_ERRORS,
         isOpen,
         toggle,
         changeOffer: changeOfferAt,

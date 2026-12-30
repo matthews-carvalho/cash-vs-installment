@@ -65,7 +65,7 @@ describe('changing the currency or the country (PRD §5.1.3)', () => {
     const before = filled({ downPayment: '300', firstPaymentAtPurchase: true }, { investment: 'EXEMPT' });
     const after = changeCurrency(before, 'USD', SETTINGS);
     expect(after.offers).toEqual(before.offers);
-    expect(after).toMatchObject({ currency: 'USD', country: 'US', yearlyRate: '', investment: 'TAXED' });
+    expect(after).toMatchObject({ currency: 'USD', country: 'US', yearlyRate: null, investment: 'TAXED' });
     expect(after.taxes).toMatchObject({ federalRate: 0.22, stateRate: '0' });
   });
 
@@ -79,7 +79,7 @@ describe('changing the currency or the country (PRD §5.1.3)', () => {
     const typed = { ...changeCurrency(filled(), 'EUR', SETTINGS), yearlyRate: '2,5' };
     const germany = changeCountry(typed, 'DE', SETTINGS);
     expect(germany.yearlyRate).toBe('2,5');
-    expect(changeCountry(germany, 'FR', SETTINGS).yearlyRate).toBe('');
+    expect(changeCountry(germany, 'FR', SETTINGS).yearlyRate).toBeNull();
   });
 
   it('does nothing when choosing the same currency or country again', () => {

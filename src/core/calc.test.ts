@@ -3,8 +3,10 @@ import {
   compareOffers,
   effectiveToTna,
   implicitYearlyRate,
+  monthlyRate,
   simulate,
   tnaToEffective,
+  yearlyFromMonthly,
   type Plan,
 } from './calc';
 import { taxRuleFor } from './tax-rules';
@@ -128,6 +130,11 @@ describe('reference cases (PRD §5.2.9)', () => {
   it('converts a TNA of 37% to an effective 43.98%, and back', () => {
     expect(percent(tnaToEffective(0.37))).toBe('43.98');
     expect(effectiveToTna(tnaToEffective(0.37))).toBeCloseTo(0.37, 12);
+  });
+
+  it('converts 1% a month to 12.68% a year, and back', () => {
+    expect(percent(yearlyFromMonthly(0.01))).toBe('12.68');
+    expect(monthlyRate(yearlyFromMonthly(0.01))).toBeCloseTo(0.01, 12);
   });
 });
 

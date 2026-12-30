@@ -4,10 +4,10 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { InvestmentFields } from '@/components/investment-fields';
-import { NumericField } from '@/components/numeric-field';
 import { OfferCard } from '@/components/offer-card';
 import { OfferFields, PaymentFields, paymentSummary } from '@/components/offer-fields';
 import { OptionChips } from '@/components/option-chips';
+import { RateField } from '@/components/rate-field';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Collapsible } from '@/components/ui/collapsible';
@@ -24,14 +24,24 @@ import {
 import { EURO_COUNTRIES, countryOf } from '@/core/tax-rules';
 import { hasErrors, offersWithErrors } from '@/core/validate';
 import { currencyChoices } from '@/utils/currencies';
-import { currencySymbol, formatNumber } from '@/utils/format';
+import { currencySymbol } from '@/utils/format';
 import { listOf, offerTitle } from '@/utils/report';
 
 export default function InputScreen() {
   const { t } = useTranslation();
   const { settings } = useSettings();
-  const { form, setForm, errors, changeOffer, removeOffer, isOpen, toggle, calculate, reset } =
-    useCalculator();
+  const {
+    form,
+    setForm,
+    reference,
+    errors,
+    changeOffer,
+    removeOffer,
+    isOpen,
+    toggle,
+    calculate,
+    reset,
+  } = useCalculator();
   const { currency, country, offers } = form;
   const comparing = offers.length > 1;
   const wrongOffers = comparing ? offersWithErrors(errors) : [];
@@ -121,14 +131,11 @@ export default function InputScreen() {
         <OfferFields {...singleOffer} />
       )}
 
-      <NumericField
-        label={t('input.yearlyRate')}
-        value={form.yearlyRate}
-        onChangeText={(yearlyRate) => change({ yearlyRate })}
-        suffix="%"
-        placeholder={formatNumber(0)}
-        hint={t(`input.rateHints.${currency}`)}
+      <RateField
+        form={form}
+        reference={reference}
         error={errors.yearlyRate && t(`input.errors.${errors.yearlyRate}`)}
+        onChange={(yearlyRate) => change({ yearlyRate })}
       />
 
       <Collapsible

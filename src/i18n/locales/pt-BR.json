@@ -118,6 +118,15 @@
       "EUR": "A taxa efetiva anual (TAE na Espanha, AER na Irlanda).",
       "ARS": "A TNA de um plazo fijo de 30 dias."
     },
+    "reference": {
+      "SELIC": "Selic efetiva de {{date}}, segundo o Banco Central. O CDI é praticamente igual. Se o seu investimento rende outra taxa, digite-a aqui.",
+      "SAVINGS": "Rendimento médio da poupança até {{date}}, com dados do Banco Central. Se o seu investimento rende outra taxa, digite-a aqui."
+    },
+    "useReference": {
+      "SELIC": "Usar a Selic: {{rate}}",
+      "SAVINGS": "Usar o rendimento da poupança: {{rate}}"
+    },
+    "belowReference": "LCI e LCA costumam render menos que o CDI, que está perto de {{rate}} ao ano ({{date}}).",
     "totalBelowCash": "O total parcelado é menor que o preço à vista. Confira os valores.",
     "advanced": "Opções avançadas",
     "paymentOptions": "Entrada e primeira parcela",
@@ -285,7 +294,7 @@
     "themeLight": "Claro",
     "themeDark": "Escuro",
     "data": "Dados",
-    "dataHint": "Seus cálculos e ajustes ficam só neste aparelho.",
+    "dataHint": "Seus cálculos e ajustes ficam só neste aparelho. O app só usa a internet para buscar a Selic e o rendimento da poupança no Banco Central, sem enviar nada do que você digita.",
     "clearHistory": "Limpar histórico",
     "historyCleared": "Histórico limpo"
   },
@@ -304,6 +313,8 @@
     "countriesTitle": "Países atendidos",
     "countryTitle": "País atendido",
     "taxRulesDate": "Regras de imposto verificadas em {{date}}.",
+    "ratesTitle": "Taxas de referência",
+    "rates": "A Selic e o rendimento da poupança vêm dos dados abertos do Banco Central do Brasil, sob a licença ODbL. O app busca as taxas no máximo uma vez por dia e guarda as últimas no aparelho. Sem elas, é só digitar o rendimento.",
     "limitsTitle": "Limites do cálculo",
     "limits": "O rendimento é considerado constante. Inflação, câmbio e tarifas não entram na conta. Para uma compra em outra moeda, converta os preços antes."
   }
