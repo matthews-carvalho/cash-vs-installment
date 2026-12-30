@@ -1,139 +1,147 @@
 import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import { AmortizationTable } from '@/components/amortization-table';
 import { Card } from '@/components/card';
+import { DataTable } from '@/components/data-table';
+import { DetailRows } from '@/components/detail-rows';
+import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { calculate } from '@/core/calc';
-import type { CalcInput, CurrencyCode } from '@/core/types';
-import { useTheme } from '@/hooks/use-theme';
-import { formatCurrency, formatPercent } from '@/utils/format';
+import { Spacing } from '@/constants/theme';
+import { monthlyRate } from '@/core/calc';
+import { effectiveRateOf, evaluateOffer } from '@/core/evaluate';
+import { OFFERED_COUNTRIES, TAX_RULES_CHECKED_ON } from '@/core/tax-rules';
+import type { Calculation } from '@/core/types';
+import { formatCurrency, formatDate, formatPercent } from '@/utils/format';
+import {
+  amortizationTable,
+  breakEvenText,
+  figureRows,
+  offerHeadline,
+  offerRows,
+  rateRow,
+  taxLine,
+} from '@/utils/report';
 
-// Fixed, realistic Brazilian retail example (PRD §5.6). Implicit yearly = 20%.
-const EXAMPLE_INPUT: CalcInput = {
-  cashPrice: 2500,
-  totalInstallment: 3000,
-  numberOfMonths: 12,
+/** Reference case 2 of the PRD: a typical purchase with the default options. */
+const EXAMPLE: Calculation = {
+  calculatedOn: TAX_RULES_CHECKED_ON,
+  currency: 'BRL',
+  country: 'BR',
   yearlyInterestRate: 0.1475,
+  investment: 'TAXED',
+  taxAnswers: {},
+  offers: [
+    {
+      store: null,
+      cashPrice: 1808.04,
+      totalInstallment: 1903.2,
+      numberOfMonths: 12,
+      downPayment: 0,
+      firstPaymentAtPurchase: false,
+    },
+  ],
 };
-const EXAMPLE_CURRENCY: CurrencyCode = 'BRL';
+const EXAMPLE_ROWS = 4;
 
 export default function AboutScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const result = calculate(EXAMPLE_INPUT);
-  const c = (n: number) => formatCurrency(n, EXAMPLE_CURRENCY);
-  const version = Constants.expoConfig?.version ?? '1.0.0';
+  const result = evaluateOffer(EXAMPLE);
+  const table = amortizationTable(EXAMPLE, result);
 
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>
-      <ThemedText type="default">{t('about.description')}</ThemedText>
+    <Screen>
+      <ThemedText>{t('about.description')}</ThemedText>
 
       <Card>
-        <ThemedText type="smallBold">{t('about.methodologyTitle')}</ThemedText>
-        <ThemedText type="default" themeColor="textSecondary">
-          {t('about.methodology')}
-        </ThemedText>
+        <ThemedText type="smallBold">{t('about.methodTitle')}</ThemedText>
+        <ThemedText themeColor="textSecondary">{t('about.method')}</ThemedText>
       </Card>
 
-      <ThemedText type="subtitle" style={styles.sectionTitle}>
+      <ThemedText type="heading" accessibilityRole="header" style={styles.heading}>
         {t('about.exampleTitle')}
       </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {t('about.exampleIntro')}
-      </ThemedText>
+      <ThemedText themeColor="textSecondary">{t('about.exampleIntro')}</ThemedText>
 
       <Card>
-        <ThemedText type="smallBold">{t('about.inputsTitle')}</ThemedText>
-        <Row label={t('input.cashPrice')} value={c(EXAMPLE_INPUT.cashPrice)} />
-        <Row label={t('input.totalInstallment')} value={c(EXAMPLE_INPUT.totalInstallment)} />
-        <Row label={t('input.numberOfMonths')} value={String(EXAMPLE_INPUT.numberOfMonths)} />
-        <Row
-          label={t('input.yearlyRate')}
-          value={formatPercent(EXAMPLE_INPUT.yearlyInterestRate)}
+        <ThemedText type="smallBold">{t('results.inputs')}</ThemedText>
+        <DetailRows
+          rows={[
+            ...offerRows(EXAMPLE, 0),
+            rateRow(EXAMPLE),
+            { label: t('results.taxApplied'), value: taxLine(EXAMPLE) },
+          ]}
         />
       </Card>
 
       <Card>
-        <ThemedText type="smallBold">{t('about.intermediatesTitle')}</ThemedText>
-        <Row label={t('results.extraCost')} value={c(result.extraCost)} />
-        <Row
-          label={t('results.implicitYearly')}
-          value={formatPercent(result.implicitYearlyInterest)}
-        />
-        <Row label={t('results.monthlyInstallment')} value={c(result.monthlyInstallment)} />
-        <Row
-          label={t('about.implicitMonthlyLabel')}
-          value={formatPercent(result.implicitMonthlyInterest)}
-        />
-        <Row
-          label={t('about.investmentMonthlyLabel')}
-          value={formatPercent(result.currentMonthlyInterest)}
+        <ThemedText type="smallBold">{t('about.calculatedTitle')}</ThemedText>
+        <DetailRows
+          rows={[
+            ...figureRows(EXAMPLE, result),
+            {
+              label: t('about.implicitMonthly'),
+              value: formatPercent(monthlyRate(result.implicitYearlyRate ?? 0)),
+            },
+            {
+              label: t('about.currentMonthly'),
+              value: formatPercent(monthlyRate(effectiveRateOf(EXAMPLE))),
+            },
+          ]}
         />
       </Card>
 
       <Card>
         <ThemedText type="smallBold">{t('about.firstRowsTitle')}</ThemedText>
-        <AmortizationTable rows={result.amortization.slice(0, 4)} currency={EXAMPLE_CURRENCY} />
+        <DataTable header={table.header} rows={table.rows.slice(0, EXAMPLE_ROWS)} />
       </Card>
 
       <Card>
         <ThemedText type="smallBold">{t('about.resultTitle')}</ThemedText>
-        <Row label={t('results.netAdvantage')} value={c(result.netAdvantage)} />
-        <Row
-          label={t('about.exampleDecision')}
-          value={
-            result.decision === 'INSTALLMENTS'
-              ? t('results.payInstallments')
-              : t('results.payCash')
-          }
+        <DetailRows
+          rows={[
+            {
+              label: t('results.netAdvantage'),
+              value: formatCurrency(result.netAdvantage, EXAMPLE.currency),
+            },
+            {
+              label: t('results.breakEven'),
+              value: breakEvenText(result.breakEvenRate, EXAMPLE.country),
+            },
+            { label: t('about.decision'), value: offerHeadline(result).title },
+          ]}
         />
       </Card>
 
       <Card>
-        <ThemedText type="smallBold">{t('about.disclaimerTitle')}</ThemedText>
+        <ThemedText type="smallBold">
+          {t(OFFERED_COUNTRIES.length > 1 ? 'about.countriesTitle' : 'about.countryTitle')}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary">
+          {OFFERED_COUNTRIES.map((code) => t(`countries.${code}`)).join(', ')}
+        </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          {t('about.disclaimer')}
+          {t('about.taxRulesDate', { date: formatDate(TAX_RULES_CHECKED_ON) })}
+        </ThemedText>
+      </Card>
+
+      <Card>
+        <ThemedText type="smallBold">{t('about.limitsTitle')}</ThemedText>
+        <ThemedText themeColor="textSecondary">
+          {t('common.estimateOnly')} {t('about.limits')}
         </ThemedText>
       </Card>
 
       <ThemedText type="small" themeColor="textSecondary" style={styles.version}>
-        {t('common.appName')} · {t('common.version')} {version}
+        {t('common.appName')}
+        {'\n'}
+        {t('common.version', { version: Constants.expoConfig?.version })}
       </ThemedText>
-    </ScrollView>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.rowLabel}>
-        {label}
-      </ThemedText>
-      <ThemedText type="smallBold" style={styles.rowValue}>
-        {value}
-      </ThemedText>
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  sectionTitle: { fontSize: 24, lineHeight: 30, marginTop: Spacing.two },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
-  },
-  rowLabel: { flex: 1 },
-  rowValue: { textAlign: 'right' },
-  version: { textAlign: 'center', marginTop: Spacing.three },
+  heading: { marginTop: Spacing.two },
+  version: { textAlign: 'center' },
 });

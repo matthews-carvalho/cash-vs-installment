@@ -1,66 +1,92 @@
 /**
- * Domain types shared across the calculation engine, storage, and UI.
+ * Domain types shared by the engine, storage and UI. Fields follow PRD §8.
  */
 
 export type CurrencyCode = 'BRL' | 'USD' | 'EUR' | 'GBP' | 'ARS';
 
+export type Country =
+  | 'BR'
+  | 'US'
+  | 'GB'
+  | 'AR'
+  | 'DE'
+  | 'FR'
+  | 'IT'
+  | 'ES'
+  | 'PT'
+  | 'IE'
+  | 'OTHER_EURO';
+
+export type Investment = 'TAXED' | 'EXEMPT' | 'LCI_LCA' | 'GOV_BOND';
+
+export type IncomeBand = 'BASIC' | 'HIGHER' | 'ADDITIONAL';
+
 export type Decision = 'CASH' | 'INSTALLMENTS';
 
-/** Raw, validated inputs for a single calculation. */
-export interface CalcInput {
-  /** One-time cash price of the item. */
+/** Answers to the tax questions, only for the ones the country asks. Rates are decimals. */
+export interface TaxAnswers {
+  /** US */
+  federalRate?: number;
+  /** US */
+  stateRate?: number;
+  /** GB */
+  incomeBand?: IncomeBand;
+  /** GB and DE: tax-free interest left per year. */
+  allowanceLeft?: number;
+  /** DE: 0, 0.08 or 0.09. */
+  churchTax?: number;
+  /** OTHER_EURO */
+  customRate?: number;
+}
+
+export type TaxQuestion = keyof TaxAnswers;
+
+export interface Offer {
+  store: string | null;
   cashPrice: number;
-  /** Total amount paid across all installments. */
+  /** Everything paid on the plan, down payment included. */
   totalInstallment: number;
-  /** Number of installment months (2..360). */
+  /** Number of installments (2..360), not counting the down payment. */
   numberOfMonths: number;
-  /** Current yearly interest rate as a decimal, e.g. 0.1475 for 14.75%. */
+  downPayment: number;
+  /** True if the first installment is due at purchase, false if due in 30 days. */
+  firstPaymentAtPurchase: boolean;
+}
+
+/** Everything needed to compute a result, or to rebuild a saved one. */
+export interface Calculation {
+  /** The user's local date (YYYY-MM-DD). Selects the tax rules in force. */
+  calculatedOn: string;
+  currency: CurrencyCode;
+  country: Country;
+  /** Current Yearly Interest as typed, as a decimal. In Argentina it is the TNA. */
   yearlyInterestRate: number;
+  investment: Investment;
+  taxAnswers: TaxAnswers;
+  /** One offer, or as many as the user compares. */
+  offers: Offer[];
 }
 
-/** A single month of the amortization simulation. */
-export interface AmortizationRow {
-  /** 1-based month index. */
-  month: number;
-  /** Invested balance at the start of this month. */
-  totalInvested: number;
-  /** Constant monthly growth multiplier (1 + currentMonthlyInterest). */
-  coefficient: number;
-  /** Balance after applying growth this month (pre-payment). */
-  compoundInterest: number;
-  /** Installment paid this month (constant). */
-  payment: number;
-  /** True when the invested balance no longer covers the remaining debt. */
-  isNegative: boolean;
-}
-
-/** Full result of running the calculation engine. */
-export interface CalcResult {
-  extraCost: number;
-  implicitMonthlyInterest: number;
-  implicitYearlyInterest: number;
-  monthlyInstallment: number;
-  currentMonthlyInterest: number;
-  coefficient: number;
-  amortization: AmortizationRow[];
-  /** Invested balance at month (numberOfMonths + 1). */
-  finalInvested: number;
-  netAdvantage: number;
+/** The key figures stored with a calculation, for listing and filtering. */
+export interface CalculationSummary {
+  /** For a comparison, the recommended way to pay the best offer. */
   decision: Decision;
+  isNearTie: boolean;
+  /** `null` for a comparison. */
+  netAdvantage: number | null;
+  /** `null` for a comparison. */
+  incomeTaxPaid: number | null;
+  /** Effective rate. `null` if there is none or for a comparison. */
+  breakEvenRate: number | null;
+  /** Comparison only: position of the best offer. `null` if another one costs the same. */
+  bestOffer: number | null;
+  /** Comparison only: savings over the next best offer, in today's money. */
+  savings: number | null;
 }
 
-/** A calculation persisted to local history (PRD §8). */
-export interface SavedCalculation {
+export interface SavedCalculation extends Calculation, CalculationSummary {
   id: string;
   name: string;
-  /** ISO 8601 timestamp. */
+  /** ISO 8601 date and time. */
   savedAt: string;
-  currency: CurrencyCode;
-  cashPrice: number;
-  totalInstallment: number;
-  numberOfMonths: number;
-  /** Yearly interest rate as a decimal. */
-  yearlyInterestRate: number;
-  decision: Decision;
-  netAdvantage: number;
 }

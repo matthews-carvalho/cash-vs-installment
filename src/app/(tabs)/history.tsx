@@ -1,355 +1,262 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { DateField } from '@/components/date-field';
+import { HistoryItem } from '@/components/history-item';
+import { IconButton } from '@/components/icon-button';
 import { OptionChips } from '@/components/option-chips';
+import { screenStyles } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Collapsible } from '@/components/ui/collapsible';
+import { Spacing } from '@/constants/theme';
+import { useCalculator } from '@/context/calculator-context';
 import type { CurrencyCode, Decision, SavedCalculation } from '@/core/types';
+import { useKeyboardSpace } from '@/hooks/use-keyboard-space';
 import { useTheme } from '@/hooks/use-theme';
 import { clearHistory, deleteCalculation, loadHistory } from '@/storage/repository';
-import { CURRENCY_CODES } from '@/utils/currencies';
-import { formatCurrency, formatDateTime } from '@/utils/format';
+import { currencyChoices } from '@/utils/currencies';
+import { parseDate } from '@/utils/date';
+import { filterHistory } from '@/utils/filter';
 
-type DecisionFilter = 'ALL' | Decision;
-type CurrencyFilter = 'ALL' | CurrencyCode;
+type Choice<T> = T | 'ALL';
 
 export default function HistoryScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-
-  const [entries, setEntries] = useState<SavedCalculation[]>([]);
-  const [query, setQuery] = useState('');
-  const [decision, setDecision] = useState<DecisionFilter>('ALL');
-  const [currency, setCurrency] = useState<CurrencyFilter>('ALL');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<SavedCalculation | null>(null);
-  const [clearVisible, setClearVisible] = useState(false);
-
-  const refresh = useCallback(() => {
-    loadHistory().then(setEntries);
-  }, []);
-
-  // Reload whenever the tab regains focus so new saves/deletes show up.
-  useFocusEffect(
-    useCallback(() => {
-      refresh();
-    }, [refresh]),
+  const { load } = useCalculator();
+  const { fontScale } = useWindowDimensions();
+  const list = useRef<FlatList>(null);
+  const { keyboardHeight, scrollProps } = useKeyboardSpace((offset) =>
+    list.current?.scrollToOffset({ offset }),
   );
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return entries.filter((e) => {
-      if (q && !e.name.toLowerCase().includes(q)) return false;
-      if (decision !== 'ALL' && e.decision !== decision) return false;
-      if (currency !== 'ALL' && e.currency !== currency) return false;
-      const day = e.savedAt.slice(0, 10); // YYYY-MM-DD
-      if (dateFrom && day < dateFrom) return false;
-      if (dateTo && day > dateTo) return false;
-      return true;
-    });
-  }, [entries, query, decision, currency, dateFrom, dateTo]);
+  /** `null` until storage has been read. */
+  const [entries, setEntries] = useState<SavedCalculation[] | null>(null);
+  const [query, setQuery] = useState('');
+  const [decision, setDecision] = useState<Choice<Decision>>('ALL');
+  const [currency, setCurrency] = useState<Choice<CurrencyCode>>('ALL');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [deleting, setDeleting] = useState<SavedCalculation | null>(null);
+  const [clearing, setClearing] = useState(false);
 
-  const openDetail = (e: SavedCalculation) => {
-    router.push({
-      pathname: '/results',
-      params: {
-        cash: String(e.cashPrice),
-        total: String(e.totalInstallment),
-        months: String(e.numberOfMonths),
-        rate: String(e.yearlyInterestRate),
-        currency: e.currency,
-        name: e.name,
-        readOnly: '1',
-      },
-    });
+  // Runs again whenever the tab gets focus, to show what was saved in the meantime.
+  useFocusEffect(
+    useCallback(() => {
+      loadHistory().then(setEntries);
+    }, []),
+  );
+
+  const currencies = currencyChoices(entries?.map((entry) => entry.currency));
+  const decisionLabels = { CASH: t('results.payCash'), INSTALLMENTS: t('results.payInstallments') };
+  const from = parseDate(dateFrom);
+  const to = parseDate(dateTo);
+  const filtered = filterHistory(entries ?? [], {
+    query,
+    decision: decision === 'ALL' ? null : decision,
+    currency: currency === 'ALL' ? null : currency,
+    from,
+    to,
+  });
+
+  const activeFilters = [
+    decision !== 'ALL' && { label: decisionLabels[decision], remove: () => setDecision('ALL') },
+    currency !== 'ALL' && { label: currency, remove: () => setCurrency('ALL') },
+    from && { label: t('history.from', { date: dateFrom }), remove: () => setDateFrom('') },
+    to && { label: t('history.until', { date: dateTo }), remove: () => setDateTo('') },
+  ].filter((filter) => !!filter);
+
+  const change = async (action: Promise<void>) => {
+    setDeleting(null);
+    setClearing(false);
+    await action.catch(() => {}); // the list below shows what is really stored
+    setEntries(await loadHistory());
   };
 
-  const editEntry = (e: SavedCalculation) => {
-    router.push({
-      pathname: '/',
-      params: {
-        cash: String(e.cashPrice),
-        total: String(e.totalInstallment),
-        months: String(e.numberOfMonths),
-        rate: String(e.yearlyInterestRate),
-        currency: e.currency,
-        prefill: String(Date.now()),
-      },
-    });
-  };
+  // Side by side only if a whole date fits in each field, next to 40 of padding.
+  const dateStyle = { flexGrow: 1, flexBasis: 40 + 96 * fontScale };
 
-  const confirmDelete = async () => {
-    if (deleteTarget) await deleteCalculation(deleteTarget.id);
-    setDeleteTarget(null);
-    refresh();
-  };
+  const header = (
+    <View style={styles.header}>
+      <View
+        style={[
+          styles.search,
+          { backgroundColor: theme.background, borderColor: theme.control },
+        ]}>
+        <AppIcon name="search" color={theme.textSecondary} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('history.searchPlaceholder')}
+          placeholderTextColor={theme.textSecondary}
+          accessibilityLabel={t('history.searchPlaceholder')}
+          returnKeyType="search"
+          style={[styles.searchInput, { color: theme.text }]}
+        />
+        {query ? (
+          <IconButton
+            name="close"
+            label={t('history.clearSearch')}
+            color={theme.textSecondary}
+            onPress={() => setQuery('')}
+          />
+        ) : null}
+      </View>
 
-  const confirmClear = async () => {
-    await clearHistory();
-    setClearVisible(false);
-    refresh();
-  };
+      <Collapsible title={t('history.filters')}>
+        <OptionChips<Choice<Decision>>
+          label={t('history.decision')}
+          value={decision}
+          onChange={setDecision}
+          options={[
+            { value: 'ALL', label: t('history.all') },
+            { value: 'CASH', label: decisionLabels.CASH },
+            { value: 'INSTALLMENTS', label: decisionLabels.INSTALLMENTS },
+          ]}
+        />
+        {currencies.length > 1 ? (
+          <OptionChips<Choice<CurrencyCode>>
+            label={t('history.currency')}
+            value={currency}
+            onChange={setCurrency}
+            options={[
+              { value: 'ALL', label: t('history.all') },
+              ...currencies.map((code) => ({ value: code, label: code })),
+            ]}
+          />
+        ) : null}
+        <View style={styles.dates}>
+          <View style={dateStyle}>
+            <DateField label={t('history.dateFrom')} value={dateFrom} onChangeText={setDateFrom} />
+          </View>
+          <View style={dateStyle}>
+            <DateField label={t('history.dateTo')} value={dateTo} onChangeText={setDateTo} />
+          </View>
+        </View>
+      </Collapsible>
 
-  const filtersActive = decision !== 'ALL' || currency !== 'ALL' || dateFrom !== '' || dateTo !== '';
+      {activeFilters.length > 0 ? (
+        <View style={styles.activeFilters}>
+          {activeFilters.map(({ label, remove }) => (
+            <Pressable
+              key={label}
+              onPress={remove}
+              accessibilityRole="button"
+              accessibilityLabel={t('history.removeFilter', { filter: label })}
+              style={({ pressed }) => [
+                styles.activeFilter,
+                { backgroundColor: theme.primary },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText type="smallBold" themeColor="onPrimary">
+                {label}
+              </ThemedText>
+              <AppIcon name="close" size={18} color={theme.onPrimary} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
+    <>
       <FlatList
+        ref={list}
+        {...scrollProps}
         data={filtered}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.content}
+        keyExtractor={(entry) => entry.id}
+        contentContainerStyle={[
+          screenStyles.content,
+          { paddingBottom: Spacing.four + keyboardHeight },
+        ]}
         keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={
-          <View style={styles.headerArea}>
-            <View
-              style={[
-                styles.search,
-                { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-              ]}>
-              <AppIcon name="search" size={18} color={theme.textSecondary} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                placeholder={t('history.searchPlaceholder')}
-                placeholderTextColor={theme.textSecondary}
-                style={[styles.searchInput, { color: theme.text }]}
-              />
-            </View>
-
-            <Pressable
-              onPress={() => setFiltersOpen((v) => !v)}
-              style={styles.filterToggle}
-              accessibilityRole="button">
-              <AppIcon name="filter" size={18} color={filtersActive ? theme.primary : theme.text} />
-              <ThemedText
-                type="smallBold"
-                style={{ color: filtersActive ? theme.primary : theme.text }}>
-                {t('history.filters')}
-              </ThemedText>
-            </Pressable>
-
-            {filtersOpen ? (
-              <View style={styles.filters}>
-                <OptionChips<DecisionFilter>
-                  label={t('history.decision')}
-                  scroll={false}
-                  value={decision}
-                  onChange={setDecision}
-                  options={[
-                    { value: 'ALL', label: t('history.allDecisions') },
-                    { value: 'CASH', label: t('results.payCash') },
-                    { value: 'INSTALLMENTS', label: t('results.payInstallments') },
-                  ]}
-                />
-                <OptionChips<CurrencyFilter>
-                  label={t('history.currency')}
-                  scroll={false}
-                  value={currency}
-                  onChange={setCurrency}
-                  options={[
-                    { value: 'ALL', label: t('history.all') },
-                    ...CURRENCY_CODES.map((c) => ({ value: c, label: c })),
-                  ]}
-                />
-                <View style={styles.dateRow}>
-                  <View style={styles.dateField}>
-                    <ThemedText type="smallBold" themeColor="textSecondary">
-                      {t('history.dateFrom')}
-                    </ThemedText>
-                    <TextInput
-                      value={dateFrom}
-                      onChangeText={setDateFrom}
-                      placeholder="2026-01-01"
-                      placeholderTextColor={theme.textSecondary}
-                      autoCapitalize="none"
-                      style={[styles.dateInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
-                    />
-                  </View>
-                  <View style={styles.dateField}>
-                    <ThemedText type="smallBold" themeColor="textSecondary">
-                      {t('history.dateTo')}
-                    </ThemedText>
-                    <TextInput
-                      value={dateTo}
-                      onChangeText={setDateTo}
-                      placeholder="2026-12-31"
-                      placeholderTextColor={theme.textSecondary}
-                      autoCapitalize="none"
-                      style={[styles.dateInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
-                    />
-                  </View>
-                </View>
-              </View>
-            ) : null}
-
-            {entries.length > 0 ? (
-              <Button
-                title={t('history.clearAll')}
-                variant="ghost"
-                icon="trash"
-                onPress={() => setClearVisible(true)}
-              />
-            ) : null}
-          </View>
-        }
+        ListHeaderComponent={header}
         renderItem={({ item }) => (
           <HistoryItem
             entry={item}
-            onPress={() => openDetail(item)}
-            onEdit={() => editEntry(item)}
-            onDelete={() => setDeleteTarget(item)}
+            showCountry={currencies.length > 1}
+            onOpen={() => router.push({ pathname: '/results', params: { id: item.id } })}
+            onEdit={() => {
+              load(item);
+              router.navigate('/');
+            }}
+            onDelete={() => setDeleting(item)}
           />
         )}
         ListEmptyComponent={
-          <ThemedText type="default" themeColor="textSecondary" style={styles.empty}>
-            {entries.length === 0 ? t('history.empty') : t('history.emptyFiltered')}
-          </ThemedText>
+          entries ? (
+            <ThemedText themeColor="textSecondary" style={styles.empty}>
+              {t(entries.length === 0 ? 'history.empty' : 'history.emptyFiltered')}
+            </ThemedText>
+          ) : null
+        }
+        ListFooterComponent={
+          entries && entries.length > 0 ? (
+            <Button
+              title={t('history.clearAll')}
+              variant="ghost"
+              icon="trash"
+              onPress={() => setClearing(true)}
+            />
+          ) : null
         }
       />
 
       <ConfirmDialog
-        visible={deleteTarget !== null}
+        visible={deleting !== null}
         title={t('history.deleteTitle')}
-        message={t('history.deleteMessage')}
+        message={t('history.deleteMessage', { name: deleting?.name })}
         confirmLabel={t('common.delete')}
-        destructive
-        onConfirm={confirmDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => deleting && change(deleteCalculation(deleting.id))}
+        onCancel={() => setDeleting(null)}
       />
       <ConfirmDialog
-        visible={clearVisible}
+        visible={clearing}
         title={t('history.clearAllTitle')}
         message={t('history.clearAllMessage')}
         confirmLabel={t('history.clearAll')}
-        destructive
-        onConfirm={confirmClear}
-        onCancel={() => setClearVisible(false)}
+        onConfirm={() => change(clearHistory())}
+        onCancel={() => setClearing(false)}
       />
-    </View>
-  );
-}
-
-function HistoryItem({
-  entry,
-  onPress,
-  onEdit,
-  onDelete,
-}: {
-  entry: SavedCalculation;
-  onPress: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const { t } = useTranslation();
-  const theme = useTheme();
-  const isInstallments = entry.decision === 'INSTALLMENTS';
-  const accent = isInstallments ? theme.success : theme.danger;
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.item,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-        pressed && { opacity: 0.85 },
-      ]}>
-      <View style={styles.itemMain}>
-        <ThemedText type="smallBold" numberOfLines={1}>
-          {entry.name}
-        </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {formatDateTime(entry.savedAt)}
-        </ThemedText>
-        <View style={styles.itemMeta}>
-          <View style={[styles.pill, { backgroundColor: accent }]}>
-            <ThemedText type="small" style={styles.pillText}>
-              {isInstallments ? t('results.payInstallments') : t('results.payCash')}
-            </ThemedText>
-          </View>
-          <ThemedText type="small" themeColor="textSecondary">
-            {formatCurrency(entry.netAdvantage, entry.currency)}
-          </ThemedText>
-        </View>
-      </View>
-      <View style={styles.itemActions}>
-        <Pressable onPress={onEdit} hitSlop={8} accessibilityLabel={t('common.edit')}>
-          <AppIcon name="calculator" size={20} color={theme.textSecondary} />
-        </Pressable>
-        <Pressable onPress={onDelete} hitSlop={8} accessibilityLabel={t('common.delete')}>
-          <AppIcon name="trash" size={20} color={theme.danger} />
-        </Pressable>
-      </View>
-    </Pressable>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-  headerArea: { gap: Spacing.three },
+  header: { gap: Spacing.three },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     borderRadius: 14,
     borderWidth: 1,
-    paddingHorizontal: Spacing.three,
-    minHeight: 48,
+    paddingLeft: Spacing.three,
+    minHeight: 52,
   },
-  searchInput: { flex: 1, fontSize: 16, paddingVertical: Spacing.two },
-  filterToggle: {
+  searchInput: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: Spacing.two },
+  dates: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  activeFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  activeFilter: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-  },
-  filters: { gap: Spacing.three },
-  dateRow: { flexDirection: 'row', gap: Spacing.three },
-  dateField: { flex: 1, gap: Spacing.one },
-  dateInput: {
+    gap: Spacing.one,
     minHeight: 44,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 22,
     paddingHorizontal: Spacing.three,
-    fontSize: 14,
   },
-  empty: { textAlign: 'center', marginTop: Spacing.six },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: Spacing.three,
-  },
-  itemMain: { flex: 1, gap: Spacing.half },
-  itemMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginTop: Spacing.one,
-  },
-  pill: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 2,
-  },
-  pillText: { color: '#ffffff' },
-  itemActions: {
-    flexDirection: 'row',
-    gap: Spacing.three,
-    alignItems: 'center',
-  },
+  pressed: { opacity: 0.8 },
+  empty: { textAlign: 'center', marginVertical: Spacing.five },
 });

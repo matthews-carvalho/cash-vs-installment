@@ -1,65 +1,64 @@
-import { SymbolView } from 'expo-symbols';
-import { PropsWithChildren, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { useState, type PropsWithChildren } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
-  const [isOpen, setIsOpen] = useState(false);
+interface CollapsibleProps extends PropsWithChildren {
+  title: string;
+  /** What is inside, shown while it is closed. */
+  summary?: string;
+  /** Controls the section from outside. Without it, the section controls itself. */
+  open?: boolean;
+  onToggle?: () => void;
+}
+
+export function Collapsible({ children, title, summary, open, onToggle }: CollapsibleProps) {
   const theme = useTheme();
+  const [ownOpen, setOwnOpen] = useState(false);
+  const isOpen = open ?? ownOpen;
+
+  const toggle = () => {
+    setOwnOpen(!isOpen);
+    onToggle?.();
+  };
 
   return (
-    <ThemedView>
+    <View style={[styles.section, { borderColor: theme.control }]}>
       <Pressable
-        style={({ pressed }) => [styles.heading, pressed && styles.pressedHeading]}
-        onPress={() => setIsOpen((value) => !value)}>
-        <ThemedView type="backgroundElement" style={styles.button}>
-          <SymbolView
-            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
-            size={14}
-            weight="bold"
-            tintColor={theme.text}
-            style={{ transform: [{ rotate: isOpen ? '-90deg' : '90deg' }] }}
-          />
-        </ThemedView>
-
-        <ThemedText type="small">{title}</ThemedText>
+        onPress={toggle}
+        accessibilityRole="button"
+        aria-expanded={isOpen}
+        style={({ pressed }) => [styles.heading, pressed && styles.pressed]}>
+        <View style={styles.titles}>
+          <ThemedText type="smallBold">{title}</ThemedText>
+          {summary && !isOpen ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {summary}
+            </ThemedText>
+          ) : null}
+        </View>
+        <AppIcon name={isOpen ? 'chevronUp' : 'chevronDown'} size={24} />
       </Pressable>
-      {isOpen && (
-        <Animated.View entering={FadeIn.duration(200)}>
-          <ThemedView type="backgroundElement" style={styles.content}>
-            {children}
-          </ThemedView>
-        </Animated.View>
-      )}
-    </ThemedView>
+      {isOpen ? <View style={styles.content}>{children}</View> : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // Isolated for the same reason as Card.
+  section: { borderWidth: 1, borderRadius: 14, isolation: 'isolate' },
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+    minHeight: 52,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
   },
-  pressedHeading: {
-    opacity: 0.7,
-  },
-  button: {
-    width: Spacing.four,
-    height: Spacing.four,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  content: {
-    marginTop: Spacing.three,
-    borderRadius: Spacing.three,
-    marginLeft: Spacing.four,
-    padding: Spacing.four,
-  },
+  titles: { flex: 1 },
+  pressed: { opacity: 0.7 },
+  content: { gap: Spacing.three, padding: Spacing.three, paddingTop: Spacing.two },
 });

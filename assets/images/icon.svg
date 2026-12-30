@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- A coin: whole on one side (cash), in parts on the other (installments). -->
+  <rect width="1024" height="1024" fill="#1F5AE0"/>
+  <path fill="#FFFFFF" stroke="#FFFFFF" stroke-width="32" stroke-linejoin="round" d="M474 512L474 803.5A294 294 0 0 1 474 220.5Z"/>
+  <path fill="#4ED38A" stroke="#4ED38A" stroke-width="32" stroke-linejoin="round" d="M550 446.2L550 220.5A294 294 0 0 1 745.5 333.3ZM588 512L783.5 399.1A294 294 0 0 1 783.5 624.9ZM550 577.8L745.5 690.7A294 294 0 0 1 550 803.5Z"/>
+</svg>

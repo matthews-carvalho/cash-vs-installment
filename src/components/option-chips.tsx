@@ -1,87 +1,85 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from './themed-text';
 
-export interface ChipOption<T extends string> {
+export interface ChipOption<T extends string | number> {
   value: T;
   label: string;
 }
 
-interface OptionChipsProps<T extends string> {
+interface OptionChipsProps<T extends string | number> {
+  label: string;
   options: ChipOption<T>[];
-  value: T;
+  /** `null` if nothing is selected yet. */
+  value: T | null;
   onChange: (value: T) => void;
-  /** Render in a horizontal scroll row (default) or wrap onto multiple lines. */
-  scroll?: boolean;
-  label?: string;
+  hint?: string;
+  error?: string;
 }
 
-export function OptionChips<T extends string>({
+/** A single choice shown as chips. They wrap, so every option is visible on narrow screens. */
+export function OptionChips<T extends string | number>({
+  label,
   options,
   value,
   onChange,
-  scroll = true,
-  label,
+  hint,
+  error,
 }: OptionChipsProps<T>) {
   const theme = useTheme();
 
-  const chips = options.map((opt) => {
-    const selected = opt.value === value;
-    return (
-      <Pressable
-        key={opt.value}
-        onPress={() => onChange(opt.value)}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        accessibilityLabel={opt.label}
-        style={({ pressed }) => [
-          styles.chip,
-          {
-            backgroundColor: selected ? theme.primary : theme.backgroundElement,
-            borderColor: selected ? theme.primary : theme.border,
-          },
-          pressed && styles.pressed,
-        ]}>
-        <ThemedText type="smallBold" style={{ color: selected ? '#ffffff' : theme.text }}>
-          {opt.label}
-        </ThemedText>
-      </Pressable>
-    );
-  });
-
   return (
     <View style={styles.group}>
-      {label ? (
-        <ThemedText type="smallBold" themeColor="textSecondary">
-          {label}
+      <ThemedText type="smallBold">{label}</ThemedText>
+      <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
+        {options.map((option) => {
+          const checked = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => onChange(option.value)}
+              role="radio"
+              aria-checked={checked}
+              accessibilityLabel={option.label}
+              style={({ pressed }) => [
+                styles.chip,
+                {
+                  backgroundColor: checked ? theme.primary : theme.background,
+                  borderColor: checked ? theme.primary : error ? theme.danger : theme.control,
+                },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText type="smallBold" themeColor={checked ? 'onPrimary' : 'text'}>
+                {option.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+      {error || hint ? (
+        <ThemedText
+          type="small"
+          themeColor={error ? 'danger' : 'textSecondary'}
+          accessibilityLiveRegion={error ? 'polite' : 'none'}>
+          {error ?? hint}
         </ThemedText>
       ) : null}
-      {scroll ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.row}>
-          {chips}
-        </ScrollView>
-      ) : (
-        <View style={[styles.row, styles.wrap]}>{chips}</View>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  group: { gap: Spacing.one },
-  row: { flexDirection: 'row', gap: Spacing.two },
-  wrap: { flexWrap: 'wrap' },
+  group: { gap: Spacing.two },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 999,
+    borderRadius: 22,
     borderWidth: 1,
-    minHeight: 38,
+    minHeight: 44,
+    maxWidth: '100%',
     justifyContent: 'center',
   },
   pressed: { opacity: 0.8 },

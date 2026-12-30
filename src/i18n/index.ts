@@ -1,13 +1,12 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import ptBR from './locales/pt-BR.json';
 import en from './locales/en.json';
+import ptBR from './locales/pt-BR.json';
 
 /**
- * i18n is initialized once at module load. v1.0 ships pt-BR as the primary
- * language; the English bundle is in place so v1.1 can flip the language with
- * no further refactoring (PRD §9).
+ * The first release is in Brazilian Portuguese. The English bundle is complete, so a later
+ * version only has to change `lng` (PRD §9). Number and date formats follow this language too.
  */
 if (!i18n.isInitialized) {
   i18n.use(initReactI18next).init({

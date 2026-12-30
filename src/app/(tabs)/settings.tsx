@@ -1,46 +1,80 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { CountryDefaultsFields } from '@/components/country-defaults';
 import { OptionChips } from '@/components/option-chips';
+import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Collapsible } from '@/components/ui/collapsible';
 import { useSettings } from '@/context/settings-context';
-import type { CurrencyCode } from '@/core/types';
-import { useTheme } from '@/hooks/use-theme';
-import type { ThemePreference } from '@/storage/settings';
+import { EURO_COUNTRIES, OFFERED_COUNTRIES, countryOf } from '@/core/tax-rules';
+import type { Country } from '@/core/types';
 import { clearHistory } from '@/storage/repository';
-import { CURRENCIES, CURRENCY_CODES } from '@/utils/currencies';
+import type { ThemePreference } from '@/storage/settings';
+import { currencyChoices } from '@/utils/currencies';
+import { currencySymbol } from '@/utils/format';
 
 export default function SettingsScreen() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const { settings, setDefaultCurrency, setThemePreference } = useSettings();
-  const [clearVisible, setClearVisible] = useState(false);
+  const { settings, update } = useSettings();
+  const { defaultCurrency, defaultEuroCountry, themePreference } = settings;
+  const [chosenCountry, setChosenCountry] = useState<Country | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const currencies = currencyChoices();
+
+  // Starts with the country new calculations use.
+  const country = chosenCountry ?? countryOf(defaultCurrency) ?? defaultEuroCountry ?? 'BR';
+  const countryOptions = (codes: Country[]) =>
+    codes.map((code) => ({ value: code, label: t(`countries.${code}`) }));
 
   return (
-    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.content}>
-      <Card>
-        <ThemedText type="smallBold">{t('settings.defaultCurrency')}</ThemedText>
-        <OptionChips<CurrencyCode>
-          value={settings.defaultCurrency}
-          onChange={setDefaultCurrency}
-          options={CURRENCY_CODES.map((c) => ({ value: c, label: `${CURRENCIES[c].symbol} ${c}` }))}
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          {t('settings.defaultCurrencyHint')}
-        </ThemedText>
-      </Card>
+    <Screen>
+      {currencies.length > 1 ? (
+        <Card>
+          <OptionChips
+            label={t('settings.defaultCurrency')}
+            value={defaultCurrency}
+            onChange={(currency) => update({ defaultCurrency: currency })}
+            options={currencies.map((code) => {
+              const symbol = currencySymbol(code);
+              return { value: code, label: symbol === code ? code : `${symbol} ${code}` };
+            })}
+            hint={t('settings.defaultCurrencyHint')}
+          />
+          {countryOf(defaultCurrency) === null ? (
+            <OptionChips
+              label={t('settings.defaultEuroCountry')}
+              value={defaultEuroCountry}
+              onChange={(code) => update({ defaultEuroCountry: code })}
+              options={countryOptions(EURO_COUNTRIES)}
+            />
+          ) : null}
+        </Card>
+      ) : null}
+
+      <Collapsible
+        title={t('settings.countryDefaults')}
+        summary={t('settings.countryDefaultsHint')}>
+        {OFFERED_COUNTRIES.length > 1 ? (
+          <OptionChips
+            label={t('input.country')}
+            value={country}
+            onChange={setChosenCountry}
+            options={countryOptions(OFFERED_COUNTRIES)}
+          />
+        ) : null}
+        <CountryDefaultsFields key={country} country={country} />
+      </Collapsible>
 
       <Card>
-        <ThemedText type="smallBold">{t('settings.theme')}</ThemedText>
         <OptionChips<ThemePreference>
-          scroll={false}
-          value={settings.themePreference}
-          onChange={setThemePreference}
+          label={t('settings.theme')}
+          value={themePreference}
+          onChange={(preference) => update({ themePreference: preference })}
           options={[
             { value: 'system', label: t('settings.themeSystem') },
             { value: 'light', label: t('settings.themeLight') },
@@ -50,37 +84,35 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <ThemedText type="smallBold">{t('settings.dataManagement')}</ThemedText>
+        <ThemedText type="smallBold">{t('settings.data')}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('settings.dataHint')}
+        </ThemedText>
         <Button
           title={t('settings.clearHistory')}
           variant="danger"
           icon="trash"
-          onPress={() => setClearVisible(true)}
+          onPress={() => setClearing(true)}
         />
+        {cleared ? (
+          <ThemedText type="smallBold" themeColor="success" accessibilityLiveRegion="polite">
+            {t('settings.historyCleared')}
+          </ThemedText>
+        ) : null}
       </Card>
 
       <ConfirmDialog
-        visible={clearVisible}
+        visible={clearing}
         title={t('history.clearAllTitle')}
         message={t('history.clearAllMessage')}
         confirmLabel={t('history.clearAll')}
-        destructive
         onConfirm={async () => {
+          setClearing(false);
           await clearHistory();
-          setClearVisible(false);
+          setCleared(true);
         }}
-        onCancel={() => setClearVisible(false)}
+        onCancel={() => setClearing(false)}
       />
-    </ScrollView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-  },
-});
