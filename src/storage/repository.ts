@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 
 import { summarize } from '@/core/evaluate';
 import { countryOf } from '@/core/tax-rules';
-import type { Calculation, SavedCalculation } from '@/core/types';
+import type { Calculation, CurrentCalculation, SavedCalculation } from '@/core/types';
 import { isCalculation } from '@/core/validate';
 import { isCurrencyCode } from '@/utils/currencies';
 import { toIsoDate } from '@/utils/date';
@@ -33,16 +33,34 @@ export async function findCalculation(id: string): Promise<SavedCalculation | nu
   return (await loadHistory()).find((entry) => entry.id === id) ?? null;
 }
 
-/** Rejects if the device can't store it, so the screen can tell the user. */
-export function addCalculation(calculation: Calculation, name: string): Promise<SavedCalculation> {
+/** A random UUID. Not from randomUUID, which browsers only have on secure pages. */
+export function newId(): string {
+  const bytes = Crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 1
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+}
+
+/**
+ * Adds a calculation to the history or, with the id of a saved one, takes its place. Rejects if the
+ * device can't store it, so the screen can tell the user.
+ */
+export function saveCalculation(
+  calculation: Calculation,
+  name: string,
+  id = newId(),
+): Promise<SavedCalculation> {
   const saved: SavedCalculation = {
     ...calculation,
     ...summarize(calculation),
-    id: Crypto.randomUUID(),
+    id,
     name,
     savedAt: new Date().toISOString(),
   };
-  return changeHistory((entries) => [saved, ...entries]).then(() => saved);
+  return changeHistory((entries) => [saved, ...entries.filter((entry) => entry.id !== id)]).then(
+    () => saved,
+  );
 }
 
 export function deleteCalculation(id: string): Promise<void> {
@@ -75,17 +93,18 @@ function afterLastChange(change: () => Promise<void>): Promise<void> {
  * The calculation on the results screen is kept on the device so that reloading the web page
  * restores it. It isn't in the URL, because a reload would send it to the server (NFR-03).
  */
-export async function saveCurrent(calculation: Calculation): Promise<void> {
+export async function saveCurrent(current: CurrentCalculation): Promise<void> {
   try {
-    await AsyncStorage.setItem(CURRENT_KEY, JSON.stringify(calculation));
+    await AsyncStorage.setItem(CURRENT_KEY, JSON.stringify(current));
   } catch {
     // Only a reload needs it.
   }
 }
 
-export async function loadCurrent(): Promise<Calculation | null> {
+export async function loadCurrent(): Promise<CurrentCalculation | null> {
   const stored = await read(CURRENT_KEY).catch(() => null);
-  return isCalculation(stored) ? stored : null;
+  const { id, calculation } = (stored ?? {}) as { [Key in keyof CurrentCalculation]?: unknown };
+  return typeof id === 'string' && isCalculation(calculation) ? { id, calculation } : null;
 }
 
 /** Gives `null` for missing or corrupt data. Rejects if the device can't read it. */

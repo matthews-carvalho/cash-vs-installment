@@ -4,4 +4,4 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 
-jest.mock('expo-crypto', () => ({ randomUUID: () => require('crypto').randomUUID() }));
+jest.mock('expo-crypto', () => ({ getRandomValues: require('crypto').randomFillSync }));

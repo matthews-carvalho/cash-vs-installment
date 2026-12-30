@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Appearance } from 'react-native';
 
-import { addCalculation } from '@/storage/repository';
+import { clearHistory, saveCalculation } from '@/storage/repository';
 
 /** The main flows through the real screens. The figures come from PRD §5.2.9. */
 
@@ -33,6 +33,21 @@ const calculateCase2 = async () => {
 };
 
 const goTo = (path: '/' | '/history' | '/settings' | '/about') => act(() => router.navigate(path));
+
+/** Types the name in the dialog that is already open. The button behind it has the same text. */
+const saveAs = async (name: string) => {
+  await type('Nome', name);
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Salvar' }).at(-1)!);
+  expect(await screen.findByText('Cálculo salvo no histórico')).toBeTruthy();
+};
+
+/** The names in the history, newest first. */
+const savedNames = async () => {
+  await goTo('/history');
+  await screen.findByLabelText('Buscar por nome');
+  const names = await screen.findAllByRole('button', { name: /^Editar valores de/ });
+  return names.map((button) => button.props.accessibilityLabel.replace('Editar valores de ', ''));
+};
 
 beforeEach(async () => {
   await AsyncStorage.clear();
@@ -147,8 +162,7 @@ it('compares as many offers as the user adds, from the cheapest to the most expe
 
   await act(() => router.back());
   await press('button', 'Salvar');
-  await type('Nome', 'TV');
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Salvar' }).at(-1)!);
+  await saveAs('TV');
   await goTo('/history');
   expect(await screen.findByText('Oferta A × Loja Azul × Loja Verde')).toBeTruthy();
   expect(screen.getByText(/^Melhor oferta: Loja Verde · Economia de/)).toBeTruthy();
@@ -168,9 +182,7 @@ it('goes back to a single calculation when only one offer is left', async () => 
 it('saves, finds, reopens, edits and deletes a calculation', async () => {
   await calculateCase2();
   await press('button', 'Salvar');
-  await type('Nome', 'Televisão');
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Salvar' }).at(-1)!);
-  expect(await screen.findByText('Cálculo salvo no histórico')).toBeTruthy();
+  await saveAs('Televisão');
 
   await press('button', 'Novo cálculo');
   await goTo('/history');
@@ -188,6 +200,113 @@ it('saves, finds, reopens, edits and deletes a calculation', async () => {
   await press('button', 'Excluir Televisão');
   await press('button', 'Excluir');
   expect(await screen.findByText('Nenhum cálculo salvo ainda.')).toBeTruthy();
+});
+
+describe('saving a calculation that is already in the history', () => {
+  const alreadySaved = (name: string) =>
+    screen.findByText(new RegExp(`^“${name}” já está no histórico, salvo em`));
+
+  beforeEach(async () => {
+    await calculateCase2();
+    await press('button', 'Salvar');
+    await saveAs('TV');
+  });
+
+  it('updates it with an offer found later', async () => {
+    await goTo('/history');
+    await press('button', 'Editar valores de TV');
+    await press('button', 'Comparar com outra oferta');
+    await typeOffer('1700', '1900', '10', 1);
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    expect(await alreadySaved('TV')).toBeTruthy();
+    await press('button', 'Atualizar');
+    expect(await screen.findByText('Cálculo atualizado no histórico')).toBeTruthy();
+
+    expect(await savedNames()).toEqual(['TV']);
+    expect(screen.getByText('Oferta A × Oferta B')).toBeTruthy();
+    await press('button', /^TV/);
+    expect(await screen.findByText('Melhor oferta: Oferta B')).toBeTruthy();
+  });
+
+  it('keeps both versions when saved as new, and goes on with the new one', async () => {
+    await act(() => router.back());
+    await type('Número de parcelas', '10');
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    await alreadySaved('TV');
+    await press('button', 'Salvar como novo');
+    await saveAs('TV em 10 vezes');
+    expect(await savedNames()).toEqual(['TV em 10 vezes', 'TV']);
+
+    await goTo('/');
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    expect(await alreadySaved('TV em 10 vezes')).toBeTruthy();
+    await press('button', 'Cancelar');
+    expect(await savedNames()).toHaveLength(2);
+  });
+
+  it.each(['Novo cálculo', 'Limpar'])('asks for a name after “%s”', async (button) => {
+    if (button === 'Limpar') await act(() => router.back());
+    await press('button', button);
+    await calculateCase2();
+    await press('button', 'Salvar');
+    await saveAs('Geladeira');
+    expect(await savedNames()).toEqual(['Geladeira', 'TV']);
+  });
+
+  it('keeps the link when the investment is changed from the result', async () => {
+    await press('button', /CDB . Tesouro Direto/);
+    await press('radio', 'LCI / LCA');
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    expect(await alreadySaved('TV')).toBeTruthy();
+  });
+
+  it('saves one offer of a comparison apart, without touching the comparison', async () => {
+    await act(() => router.back());
+    await press('button', 'Comparar com outra oferta');
+    await typeOffer('1700', '1900', '10', 1);
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    await press('button', 'Atualizar');
+    await screen.findByText('Cálculo atualizado no histórico');
+
+    await press('button', /^Oferta A/);
+    await press('button', 'Salvar');
+    expect(screen.queryByText(/já está no histórico/)).toBeNull();
+    await saveAs('Só a oferta A');
+    expect(await savedNames()).toEqual(['Só a oferta A', 'TV']);
+    expect(screen.getByText('Oferta A × Oferta B')).toBeTruthy();
+
+    await goTo('/');
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    expect(await alreadySaved('TV')).toBeTruthy();
+  });
+
+  it('asks for a name if it was deleted meanwhile', async () => {
+    await clearHistory();
+    await act(() => router.back());
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    await saveAs('TV');
+    expect(await savedNames()).toEqual(['TV']);
+  });
+
+  it('says so if the update fails, and keeps the old version', async () => {
+    await act(() => router.back());
+    await type('Número de parcelas', '10');
+    await press('button', 'Calcular');
+    await press('button', 'Salvar');
+    await alreadySaved('TV');
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('quota'));
+    await press('button', 'Atualizar');
+    expect(await screen.findByText('Não foi possível salvar neste aparelho.')).toBeTruthy();
+    await press('button', 'Atualizar');
+    expect(await screen.findByText('Cálculo atualizado no histórico')).toBeTruthy();
+  });
 });
 
 it('starts new calculations with the default options', async () => {
@@ -215,7 +334,7 @@ it('only offers reais, without asking for a currency or a country', async () => 
 });
 
 it('still opens and edits a calculation saved in another currency', async () => {
-  await addCalculation(
+  await saveCalculation(
     {
       calculatedOn: '2026-12-29',
       currency: 'USD',

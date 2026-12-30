@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
-import { addCalculation } from '@/storage/repository';
+import { saveCalculation } from '@/storage/repository';
 
 /** The parts of the screens that only show up when the app offers more than reais (see offered.ts). */
 
@@ -41,7 +41,7 @@ it('lists the countries, and says the country of each saved calculation', async 
   await goTo('/about');
   expect(await screen.findByText(/^Brasil, Estados Unidos, Reino Unido, Argentina/)).toBeTruthy();
 
-  await addCalculation(
+  await saveCalculation(
     {
       calculatedOn: '2026-12-29',
       currency: 'BRL',

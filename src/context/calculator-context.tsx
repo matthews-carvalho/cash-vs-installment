@@ -10,7 +10,7 @@ import {
   type OfferForm,
 } from '@/core/form';
 import { OFFERED_CURRENCIES } from '@/core/offered';
-import type { Calculation } from '@/core/types';
+import type { Calculation, CurrentCalculation } from '@/core/types';
 import {
   NO_ERRORS,
   sectionsWithErrors,
@@ -18,7 +18,7 @@ import {
   type FormErrors,
   type Section,
 } from '@/core/validate';
-import { loadCurrent, saveCurrent } from '@/storage/repository';
+import { loadCurrent, newId, saveCurrent } from '@/storage/repository';
 import { today } from '@/utils/date';
 import { useSettings } from './settings-context';
 
@@ -35,10 +35,14 @@ interface CalculatorContextValue {
   calculate: () => boolean;
   /** Clears the fields and goes back to the default advanced options (PRD §5.1.5). */
   reset: () => void;
-  /** Fills the form with an existing calculation. */
-  load: (calculation: Calculation, openSections?: Section[]) => void;
+  /** Fills the form with an existing calculation. Saving it later can update the one with this id. */
+  load: (calculation: Calculation, id: string, openSections?: Section[]) => void;
+  /** Keeps the fields, but what they give next is another calculation. */
+  startNew: () => void;
   /** The calculation on the results screen. `undefined` until storage has been read. */
-  current: Calculation | null | undefined;
+  current: CurrentCalculation | null | undefined;
+  /** After saving a copy, the user goes on with the copy. */
+  continueAs: (id: string) => void;
 }
 
 const CalculatorContext = createContext<CalculatorContextValue | undefined>(undefined);
@@ -50,7 +54,9 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
   const [form, setFormState] = useState<CalcForm>(() => emptyForm(settings));
   const [showErrors, setShowErrors] = useState(false);
   const [openSections, setOpenSections] = useState<Section[]>([]);
-  const [current, setCurrent] = useState<Calculation | null>();
+  /** The id of the calculation in the form. A new one gets it when it is calculated. */
+  const [formId, setFormId] = useState<string | null>(null);
+  const [current, setCurrent] = useState<CurrentCalculation | null>();
 
   // New defaults apply to a new form, never to one the user has started to fill in.
   useEffect(() => {
@@ -93,6 +99,11 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
     );
   };
 
+  const changeCurrent = (next: CurrentCalculation) => {
+    setCurrent(next);
+    saveCurrent(next);
+  };
+
   const calculate = () => {
     const { calculation, errors } = validateForm(form, today());
     setShowErrors(calculation === null);
@@ -100,19 +111,31 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
       setOpenSections([...openSections, ...sectionsWithErrors(errors)]);
       return false;
     }
-    setCurrent(calculation);
-    saveCurrent(calculation);
+    const id = formId ?? newId();
+    setFormId(id);
+    changeCurrent({ id, calculation });
     return true;
+  };
+
+  const startNew = () => setFormId(null);
+
+  const continueAs = (id: string) => {
+    if (!current) return;
+    // On the web, the form can already have another calculation than the result.
+    if (formId === current.id) setFormId(id);
+    changeCurrent({ ...current, id });
   };
 
   const reset = () => {
     // An old calculation may be in a currency that is no longer offered.
     setForm(emptyForm(settings, OFFERED_CURRENCIES.includes(form.currency) ? form : undefined));
     setOpenSections([]);
+    startNew();
   };
 
-  const load: CalculatorContextValue['load'] = (calculation, sections = []) => {
+  const load: CalculatorContextValue['load'] = (calculation, id, sections = []) => {
     setForm(formOf(calculation));
+    setFormId(id);
     setOpenSections(sections);
   };
 
@@ -129,7 +152,9 @@ export function CalculatorProvider({ children }: PropsWithChildren) {
         calculate,
         reset,
         load,
+        startNew,
         current,
+        continueAs,
       }}>
       {children}
     </CalculatorContext.Provider>
