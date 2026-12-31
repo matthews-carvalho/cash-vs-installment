@@ -54,6 +54,7 @@ describe('the rate field', () => {
     expect(textFor({ investment: 'EXEMPT' })).toBe('8,10');
     expect(textFor({ investment: 'LCI_LCA' })).toBe('');
     expect(textFor({ yearlyRate: '12' })).toBe('12');
+    expect(textFor({ yearlyRate: ' ' })).toBe('13,65'); // phone keyboards for numbers have a space
     expect(textFor({ investment: 'EXEMPT', yearlyRate: '12' })).toBe('12');
     expect(rateText(form, null)).toBe('');
   });

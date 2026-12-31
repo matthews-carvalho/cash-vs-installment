@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Keyboard, View } from 'react-native';
+import { Keyboard, View, type TextInput } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { rateText, type CalcForm } from '@/core/form';
@@ -25,14 +25,25 @@ interface RateFieldProps {
  */
 export function RateField({ form, reference, error, onChange }: RateFieldProps) {
   const { t } = useTranslation();
+  const field = useRef<TextInput>(null);
   const [isFocused, setIsFocused] = useState(false);
   const rate = rateText(form, reference);
   const typical = reference?.isTypical ? reference : null;
   const isTypicalRate = typical !== null && parseDecimal(rate) === typical.percent;
 
+  // Android keeps the focus on a field when the user closes the keyboard. Without anything typed,
+  // it would go on showing an example instead of the rate.
+  const isWaiting = isFocused && form.yearlyRate === '';
+  useEffect(() => {
+    if (!isWaiting) return;
+    const subscription = Keyboard.addListener('keyboardDidHide', () => field.current?.blur());
+    return () => subscription.remove();
+  }, [isWaiting]);
+
   return (
     <View style={{ gap: Spacing.one }}>
       <NumericField
+        ref={field}
         label={t('input.yearlyRate')}
         // The reference rate gives way to what the user types. `selectTextOnFocus` isn't an option:
         // it selects a moment too late, and the second digit can then replace the first one.

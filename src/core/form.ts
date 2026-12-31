@@ -159,7 +159,7 @@ function moveTo(
 
 /** The rate that counts: what the user typed or, without it, the reference rate. */
 export const rateText = ({ yearlyRate }: CalcForm, reference: Reference | null): string =>
-  yearlyRate || (reference?.isTypical ? amountText(reference.percent) : '');
+  yearlyRate.trim() || (reference?.isTypical ? amountText(reference.percent) : '');
 
 /** Changing the UK income tax band resets the tax-free interest to the band's default. */
 export function changeIncomeBand(taxes: TaxForm, incomeBand: IncomeBand): TaxForm {
