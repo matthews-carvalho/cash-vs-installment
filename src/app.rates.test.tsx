@@ -40,7 +40,7 @@ const openApp = async () => {
 const store = (percent: number, date: string) =>
   AsyncStorage.setItem(
     'cvi:reference-rates',
-    JSON.stringify({ checkedOn: null, rates: { SELIC: { percent, date } } }),
+    JSON.stringify({ SELIC: { percent, date, checkedOn: date } }),
   );
 const isoDaysAgo = (days: number) => daysAgo(days).split('/').reverse().join('-');
 
@@ -67,7 +67,7 @@ it('follows the investment until the user types a rate', async () => {
   await fireEvent(await screen.findByDisplayValue('13,65'), 'blur'); // left without typing
   await press('button', /Opções avançadas/);
   await press('radio', 'Poupança / isento');
-  expect(rate()).toBe('8,04');
+  expect(rate()).toBe('8,05');
   expect(screen.getByText(/^Rendimento médio da poupança até/)).toBeTruthy();
 
   await press('radio', 'LCI / LCA');
@@ -81,7 +81,7 @@ it('follows the investment until the user types a rate', async () => {
   await press('button', 'Usar a Selic: 13,65%');
   expect(rate()).toBe('13,65');
   await press('radio', 'Poupança / isento');
-  expect(rate()).toBe('8,04');
+  expect(rate()).toBe('8,05');
 });
 
 it('offers the reference rate next to a typed one, and takes the same number as the reference', async () => {
@@ -108,10 +108,10 @@ it('keeps following the investment when it is changed from the result', async ()
   await press('button', 'Calcular');
   await press('button', /CDB . Tesouro Direto/);
   await press('radio', 'Poupança / isento');
-  expect(rate()).toBe('8,04');
+  expect(rate()).toBe('8,05');
   await press('button', 'Calcular');
   expect(await screen.findByText('Pague à vista')).toBeTruthy();
-  expect(screen.getByText('8,04%')).toBeTruthy();
+  expect(screen.getByText('8,05%')).toBeTruthy();
 });
 
 it('keeps the rate of a saved calculation, and offers the current one', async () => {

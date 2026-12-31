@@ -37,7 +37,7 @@ const REFERENCES: Partial<
 };
 
 /** The Central Bank reviews the Selic about every 45 days, so an older rate may be outdated. */
-const MAX_AGE_IN_DAYS = 30;
+export const MAX_AGE_IN_DAYS = 30;
 
 /** `null` if the investment has no reference rate, or if the device only has an old one. */
 export function referenceFor(

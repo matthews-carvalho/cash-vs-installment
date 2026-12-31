@@ -1,5 +1,5 @@
 import i18n from '@/i18n';
-import { maskDate, parseDate, toIsoDate } from './date';
+import { daysBefore, maskDate, parseDate, toIsoDate } from './date';
 import {
   amountText,
   currencySymbol,
@@ -98,6 +98,12 @@ describe('dates', () => {
   it('uses the local day, not the UTC day', () => {
     expect(toIsoDate(new Date(2026, 11, 27, 23, 59))).toBe('2026-12-27');
     expect(toIsoDate(new Date(2026, 11, 27, 0, 1))).toBe('2026-12-27');
+  });
+
+  it('counts days back across months and years', () => {
+    expect(daysBefore('2026-12-30', 30)).toBe('2026-11-30');
+    expect(daysBefore('2027-01-05', 30)).toBe('2026-12-06');
+    expect(daysBefore('2028-03-01', 1)).toBe('2028-02-29');
   });
 
   it('adds the slashes while typing', () => {

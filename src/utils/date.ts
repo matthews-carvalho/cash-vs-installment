@@ -15,6 +15,12 @@ export function toDate(isoDate: string): Date {
   return new Date(year, month - 1, day);
 }
 
+export function daysBefore(isoDate: string, days: number): string {
+  const date = toDate(isoDate);
+  date.setDate(date.getDate() - days);
+  return toIsoDate(date);
+}
+
 /** Adds the slashes while the user types only digits. */
 export function maskDate(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8);
