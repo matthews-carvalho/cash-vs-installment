@@ -223,7 +223,7 @@
     "finalBalanceInstallments": "Saldo final parcelando",
     "finalBalanceCash": "Saldo final à vista",
     "saveTitle": "Salvar cálculo",
-    "alreadySaved": "“{{name}}” já está no histórico, salvo em {{date}}. Se você atualizar, os valores e o resultado de agora ficam no lugar dos antigos.",
+    "alreadySaved": "“{{name}}” já está no histórico, salvo em {{date}}. Atualizar troca os valores salvos pelos de agora.",
     "update": "Atualizar",
     "saveAsNew": "Salvar como novo",
     "saveName": "Nome",

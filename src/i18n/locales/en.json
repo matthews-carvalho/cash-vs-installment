@@ -223,7 +223,7 @@
     "finalBalanceInstallments": "Final balance with installments",
     "finalBalanceCash": "Final balance with cash",
     "saveTitle": "Save calculation",
-    "alreadySaved": "“{{name}}” is already in the history, saved on {{date}}. If you update it, the current values and result replace the old ones.",
+    "alreadySaved": "“{{name}}” is already in the history, saved on {{date}}. Updating replaces the saved values with the current ones.",
     "update": "Update",
     "saveAsNew": "Save as new",
     "saveName": "Name",
