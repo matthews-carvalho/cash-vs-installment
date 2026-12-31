@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, View, type FocusEvent } from 'react-native';
+import { Keyboard, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { rateText, type CalcForm } from '@/core/form';
 import type { Reference } from '@/core/reference-rates';
-import { formatDate, formatNumber, formatPercent } from '@/utils/format';
+import { amountText, formatDate, formatNumber, formatPercent } from '@/utils/format';
 import { parseDecimal } from '@/utils/parse';
 import { Button } from './button';
 import { NumericField } from './numeric-field';
@@ -14,21 +15,8 @@ interface RateFieldProps {
   form: CalcForm;
   reference: Reference | null;
   error?: string;
-  /** `null` goes back to the reference rate. */
-  onChange: (yearlyRate: string | null) => void;
-}
-
-/**
- * `selectTextOnFocus` for the web. The one of react-native-web would also select a digit typed
- * right after the focus, and the next digit would replace it.
- */
-function selectText({ target }: FocusEvent) {
-  const field = target as unknown as HTMLInputElement;
-  const { value } = field;
-  // The browser only puts the cursor where the user clicked after this event.
-  setTimeout(() => {
-    if (field === document.activeElement && field.value === value) field.select();
-  });
+  /** An empty rate means the reference rate. */
+  onChange: (yearlyRate: string) => void;
 }
 
 /**
@@ -37,22 +25,23 @@ function selectText({ target }: FocusEvent) {
  */
 export function RateField({ form, reference, error, onChange }: RateFieldProps) {
   const { t } = useTranslation();
-  const value = rateText(form, reference);
+  const [isFocused, setIsFocused] = useState(false);
+  const rate = rateText(form, reference);
   const typical = reference?.isTypical ? reference : null;
-  const isTypicalRate = typical !== null && parseDecimal(value) === typical.percent;
-  // A rate that the user didn't type gives way to the first digit.
-  const selectsText = isTypicalRate && form.yearlyRate === null;
+  const isTypicalRate = typical !== null && parseDecimal(rate) === typical.percent;
 
   return (
     <View style={{ gap: Spacing.one }}>
       <NumericField
         label={t('input.yearlyRate')}
-        value={value}
+        // The reference rate gives way to what the user types. `selectTextOnFocus` isn't an option:
+        // it selects a moment too late, and the second digit can then replace the first one.
+        value={isFocused ? form.yearlyRate : rate}
+        placeholder={typical ? amountText(typical.percent) : formatNumber(0)}
         onChangeText={onChange}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         suffix="%"
-        placeholder={formatNumber(0)}
-        selectTextOnFocus={selectsText && Platform.OS !== 'web'}
-        onFocus={selectsText && Platform.OS === 'web' ? selectText : undefined}
         hint={
           isTypicalRate
             ? t(`input.reference.${typical.code}`, { date: formatDate(typical.date) })
@@ -68,7 +57,10 @@ export function RateField({ form, reference, error, onChange }: RateFieldProps) 
             rate: formatPercent(typical.percent / 100),
           })}
           variant="ghost"
-          onPress={() => onChange(null)}
+          onPress={() => {
+            Keyboard.dismiss();
+            onChange('');
+          }}
         />
       ) : null}
       {reference && !typical ? (

@@ -140,10 +140,7 @@ export function validateForm(
   form: CalcForm,
   calculatedOn: string,
 ): { calculation: Calculation | null; errors: FormErrors } {
-  const rate = read(
-    form.yearlyRate ?? '',
-    (value) => outside(value, 0, MAX_YEARLY_RATE * 100) && 'rateRange',
-  );
+  const rate = read(form.yearlyRate, (value) => outside(value, 0, MAX_YEARLY_RATE * 100) && 'rateRange');
   const taxes = form.country
     ? validateTaxes(form.taxes, form.country, form.investment)
     : { answers: {}, errors: {} };

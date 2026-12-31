@@ -20,6 +20,7 @@ const press = async (role: 'button' | 'radio', name: string | RegExp) =>
   fireEvent.press(await screen.findByRole(role, { name }));
 const type = async (label: string, text: string) => {
   const field = await screen.findByLabelText(label);
+  await fireEvent(field, 'focus');
   await fireEvent.changeText(field, text);
   await fireEvent(field, 'blur');
 };
@@ -64,7 +65,7 @@ it('fills in the rate, says where it comes from and calculates with it', async (
 
 it('follows the investment until the user types a rate', async () => {
   await openApp();
-  await fireEvent(await screen.findByDisplayValue('13,65'), 'blur'); // left without typing
+  await screen.findByDisplayValue('13,65');
   await press('button', /Opções avançadas/);
   await press('radio', 'Poupança / isento');
   expect(rate()).toBe('8,05');
@@ -84,11 +85,27 @@ it('follows the investment until the user types a rate', async () => {
   expect(rate()).toBe('8,05');
 });
 
+it('makes room for another rate, and comes back when none is typed', async () => {
+  await openApp();
+  const field = await screen.findByDisplayValue('13,65');
+  await fireEvent(field, 'focus');
+  expect(rate()).toBe('');
+  expect(screen.getByPlaceholderText('13,65')).toBeTruthy();
+  expect(screen.getByText(SELIC_HINT)).toBeTruthy();
+  await fireEvent(field, 'blur');
+  expect(rate()).toBe('13,65');
+
+  await type(RATE, '15');
+  await fireEvent(field, 'focus');
+  expect(rate()).toBe('15');
+  await fireEvent.changeText(field, '');
+  await fireEvent(field, 'blur');
+  expect(rate()).toBe('13,65');
+});
+
 it('offers the reference rate next to a typed one, and takes the same number as the reference', async () => {
   await openApp();
   await screen.findByDisplayValue('13,65');
-  await type(RATE, '');
-  expect(screen.getByRole('button', { name: 'Usar a Selic: 13,65%' })).toBeTruthy();
   await type(RATE, '15,2');
   expect(rate()).toBe('15,20');
   expect(screen.queryByText(SELIC_HINT)).toBeNull();

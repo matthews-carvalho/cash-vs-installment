@@ -55,13 +55,11 @@ describe('the rate field', () => {
     expect(textFor({ investment: 'LCI_LCA' })).toBe('');
     expect(textFor({ yearlyRate: '12' })).toBe('12');
     expect(textFor({ investment: 'EXEMPT', yearlyRate: '12' })).toBe('12');
-    expect(textFor({ yearlyRate: '' })).toBe(''); // cleared to type another
     expect(rateText(form, null)).toBe('');
   });
 
   it('does not count as typed', () => {
     expect(isBlank(form)).toBe(true);
-    expect(isBlank({ ...form, yearlyRate: '' })).toBe(true);
     expect(isBlank({ ...form, yearlyRate: '12' })).toBe(false);
   });
 
@@ -70,8 +68,8 @@ describe('the rate field', () => {
     const calculationWith = (yearlyRate: string, investment: Investment = 'TAXED') =>
       validateForm({ ...form, offers, investment, yearlyRate }, TODAY).calculation!;
 
-    expect(formOf(calculationWith('13,65'), brazil('TAXED')).yearlyRate).toBeNull();
-    expect(formOf(calculationWith('8,1', 'EXEMPT'), brazil('EXEMPT')).yearlyRate).toBeNull();
+    expect(formOf(calculationWith('13,65'), brazil('TAXED')).yearlyRate).toBe('');
+    expect(formOf(calculationWith('8,1', 'EXEMPT'), brazil('EXEMPT')).yearlyRate).toBe('');
     expect(formOf(calculationWith('13,9'), brazil('TAXED')).yearlyRate).toBe('13,9');
     expect(formOf(calculationWith('13,65'), null).yearlyRate).toBe('13,65');
     // LCI and LCA have no typical rate, so this one was typed.
