@@ -4,6 +4,7 @@
  */
 
 import { amountText, percentText } from '@/utils/format';
+import type { Reference } from './reference-rates';
 import { countryOf, defaultAnswers, investmentsOf } from './tax-rules';
 import type {
   Calculation,
@@ -38,6 +39,7 @@ export interface CalcForm {
   currency: CurrencyCode;
   /** `null` while the user hasn't chosen a euro country. */
   country: Country | null;
+  /** Empty until the user types one. Meanwhile, the reference rate is used, if there is one. */
   yearlyRate: string;
   investment: Investment;
   taxes: TaxForm;
@@ -155,6 +157,10 @@ function moveTo(
   };
 }
 
+/** The rate that counts: what the user typed or, without it, the reference rate. */
+export const rateText = ({ yearlyRate }: CalcForm, reference: Reference | null): string =>
+  yearlyRate.trim() || (reference?.isTypical ? amountText(reference.percent) : '');
+
 /** Changing the UK income tax band resets the tax-free interest to the band's default. */
 export function changeIncomeBand(taxes: TaxForm, incomeBand: IncomeBand): TaxForm {
   const { allowanceLeft } = defaultAnswers('GB', incomeBand);
@@ -191,13 +197,17 @@ function offerFormOf(offer: Offer): OfferForm {
   };
 }
 
-/** Fills the form with an existing calculation, to modify it. */
-export function formOf(calculation: Calculation): CalcForm {
+/**
+ * Fills the form with an existing calculation, to modify it. `reference` is the current one of its
+ * investment. A rate equal to it counts as not typed, so it still follows the investment.
+ */
+export function formOf(calculation: Calculation, reference: Reference | null = null): CalcForm {
   const { currency, country, yearlyInterestRate, investment, taxAnswers, offers } = calculation;
+  const isReference = reference?.isTypical && yearlyInterestRate === reference.percent / 100;
   return {
     currency,
     country,
-    yearlyRate: percentText(yearlyInterestRate),
+    yearlyRate: isReference ? '' : percentText(yearlyInterestRate),
     investment,
     taxes: taxFormOf(country, taxAnswers),
     offers: offers.map(offerFormOf),

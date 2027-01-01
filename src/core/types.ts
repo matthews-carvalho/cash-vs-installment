@@ -87,6 +87,13 @@ export interface CalculationSummary {
 export interface SavedCalculation extends Calculation, CalculationSummary {
   id: string;
   name: string;
-  /** ISO 8601 date and time. */
+  /** ISO 8601 date and time. Updating the calculation changes it. */
   savedAt: string;
+}
+
+/** The calculation on the results screen. */
+export interface CurrentCalculation {
+  /** The id it has in the history, or will have once it is saved. */
+  id: string;
+  calculation: Calculation;
 }

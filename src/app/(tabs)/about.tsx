@@ -126,6 +126,11 @@ export default function AboutScreen() {
       </Card>
 
       <Card>
+        <ThemedText type="smallBold">{t('about.ratesTitle')}</ThemedText>
+        <ThemedText themeColor="textSecondary">{t('about.rates')}</ThemedText>
+      </Card>
+
+      <Card>
         <ThemedText type="smallBold">{t('about.limitsTitle')}</ThemedText>
         <ThemedText themeColor="textSecondary">
           {t('common.estimateOnly')} {t('about.limits')}

@@ -19,7 +19,7 @@ import { evaluateComparison, evaluateOffer, isComparison } from '@/core/evaluate
 import type { Calculation, SavedCalculation } from '@/core/types';
 import type { Section } from '@/core/validate';
 import { useTheme } from '@/hooks/use-theme';
-import { addCalculation, findCalculation } from '@/storage/repository';
+import { findCalculation, newId, saveCalculation } from '@/storage/repository';
 import { exportPdf, shareImage } from '@/utils/export';
 import { formatDateTime } from '@/utils/format';
 import { comparisonHeadline, noticesOf, offerName, rateRow } from '@/utils/report';
@@ -30,56 +30,68 @@ import { comparisonHeadline, noticesOf, offerName, rateRow } from '@/utils/repor
  */
 export default function ResultsScreen() {
   const { t } = useTranslation();
-  const { id, offer } = useLocalSearchParams<{ id?: string; offer?: string }>();
-  const { current } = useCalculator();
+  const { id: savedId, offer } = useLocalSearchParams<{ id?: string; offer?: string }>();
+  const { current, startNew } = useCalculator();
   const [saved, setSaved] = useState<SavedCalculation | null>();
 
   useEffect(() => {
-    if (id) findCalculation(id).then(setSaved);
-  }, [id]);
+    if (savedId) findCalculation(savedId).then(setSaved);
+  }, [savedId]);
 
-  const source = id ? saved : current;
-  if (!source) {
+  const newCalculation = () => {
+    startNew();
+    router.dismissTo('/');
+  };
+
+  const shown = savedId ? saved && { id: savedId, calculation: saved } : current;
+  if (!shown) {
     return (
       <View style={styles.empty}>
         <Stack.Screen options={{ title: t('results.title') }} />
-        {source === undefined ? (
+        {shown === undefined ? (
           <ActivityIndicator />
         ) : (
           <>
             <ThemedText themeColor="textSecondary">{t('results.none')}</ThemedText>
-            <Button title={t('common.newCalculation')} onPress={() => router.dismissTo('/')} />
+            <Button title={t('common.newCalculation')} onPress={newCalculation} />
           </>
         )}
       </View>
     );
   }
 
+  const source = shown.calculation;
   const index = Number(offer);
   return (
     <Results
+      id={shown.id}
       source={source}
       offerIndex={isComparison(source) && source.offers[index] ? index : undefined}
-      saved={id ? (saved ?? undefined) : undefined}
+      saved={savedId ? (saved ?? undefined) : undefined}
+      onNewCalculation={newCalculation}
     />
   );
 }
 
 interface ResultsProps {
+  /** The id that the calculation has in the history, or will have once it is saved. */
+  id: string;
   /** The whole calculation, which "edit" loads into the form. */
   source: Calculation;
   /** Shows only this offer of a comparison. */
   offerIndex?: number;
   /** Set in read-only mode. */
   saved?: SavedCalculation;
+  onNewCalculation: () => void;
 }
 
-function Results({ source, offerIndex, saved }: ResultsProps) {
+function Results({ id, source, offerIndex, saved, onNewCalculation }: ResultsProps) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { load } = useCalculator();
-  const [saving, setSaving] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
+  const { load, continueAs } = useCalculator();
+  /** While saving: the saved version of this calculation, or `null` if there is none. */
+  const [previous, setPrevious] = useState<SavedCalculation | null>();
+  const [status, setStatus] = useState<'saved' | 'updated'>();
   const [exportFailed, setExportFailed] = useState(false);
   const shareRef = useRef<View>(null);
 
@@ -92,17 +104,22 @@ function Results({ source, offerIndex, saved }: ResultsProps) {
     .join(', ');
 
   const backToForm = (openSections: Section[]) => {
-    load(source, openSections);
+    load(source, id, openSections);
     router.dismissTo('/');
   };
-  const save = async (newName: string) => {
+  // One offer of a comparison is always saved apart. In its place, it would erase the others.
+  const isWhole = offerIndex === undefined;
+  const openSaveDialog = async () => setPrevious(isWhole ? await findCalculation(id) : null);
+  const save = async (newName: string, isUpdate: boolean) => {
+    const entryId = isWhole && (isUpdate || !previous) ? id : newId();
     try {
-      await addCalculation(calculation, newName);
+      await saveCalculation(calculation, newName, entryId);
     } catch {
       return false;
     }
-    setSaving(false);
-    setIsSaved(true);
+    if (isWhole && entryId !== id) continueAs(entryId);
+    setPrevious(undefined);
+    setStatus(isUpdate ? 'updated' : 'saved');
     return true;
   };
   const run = (action: () => Promise<void>) => async () => {
@@ -169,16 +186,16 @@ function Results({ source, offerIndex, saved }: ResultsProps) {
       {result ? <AmortizationSection calculation={calculation} result={result} /> : null}
 
       <View style={styles.actions}>
-        {saved ? null : isSaved ? (
+        {saved ? null : status ? (
           <ThemedText
             type="smallBold"
             themeColor="success"
             style={styles.status}
             accessibilityLiveRegion="polite">
-            {t('results.saved')}
+            {t(status === 'updated' ? 'results.updated' : 'results.saved')}
           </ThemedText>
         ) : (
-          <Button title={t('common.save')} icon="save" onPress={() => setSaving(true)} />
+          <Button title={t('common.save')} icon="save" onPress={openSaveDialog} />
         )}
         {exportFailed ? (
           <ThemedText
@@ -209,14 +226,12 @@ function Results({ source, offerIndex, saved }: ResultsProps) {
             onPress={() => backToForm([])}
           />
         ) : null}
-        <Button
-          title={t('common.newCalculation')}
-          variant="ghost"
-          onPress={() => router.dismissTo('/')}
-        />
+        <Button title={t('common.newCalculation')} variant="ghost" onPress={onNewCalculation} />
       </View>
 
-      {saving ? <SaveDialog onSave={save} onCancel={() => setSaving(false)} /> : null}
+      {previous === undefined ? null : (
+        <SaveDialog previous={previous} onSave={save} onCancel={() => setPrevious(undefined)} />
+      )}
     </Screen>
   );
 }

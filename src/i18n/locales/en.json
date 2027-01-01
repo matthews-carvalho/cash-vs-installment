@@ -118,6 +118,15 @@
       "EUR": "The effective annual rate (TAE in Spain, AER in Ireland).",
       "ARS": "The TNA of a 30-day plazo fijo."
     },
+    "reference": {
+      "SELIC": "Effective Selic rate on {{date}}, from the Central Bank of Brazil. The CDI is practically the same. If your investment earns another rate, type it here.",
+      "SAVINGS": "Average return of a Brazilian savings account until {{date}}, with data from the Central Bank of Brazil. If your investment earns another rate, type it here."
+    },
+    "useReference": {
+      "SELIC": "Use the Selic: {{rate}}",
+      "SAVINGS": "Use the savings account rate: {{rate}}"
+    },
+    "belowReference": "LCI and LCA usually earn less than the CDI, which is about {{rate}} a year ({{date}}).",
     "totalBelowCash": "The total installment is lower than the cash price. Check the values.",
     "advanced": "Advanced options",
     "paymentOptions": "Down payment and first installment",
@@ -214,10 +223,14 @@
     "finalBalanceInstallments": "Final balance with installments",
     "finalBalanceCash": "Final balance with cash",
     "saveTitle": "Save calculation",
+    "alreadySaved": "“{{name}}” is already in the history, saved on {{date}}. Updating replaces the saved values with the current ones.",
+    "update": "Update",
+    "saveAsNew": "Save as new",
     "saveName": "Name",
     "saveNameHint": "E.g. 55-inch TV",
     "saveNameRequired": "Give the calculation a name",
     "saved": "Calculation saved to the history",
+    "updated": "Calculation updated in the history",
     "saveFailed": "It couldn't be saved on this device.",
     "exportFailed": "The file couldn't be created."
   },
@@ -281,7 +294,7 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "data": "Data",
-    "dataHint": "Your calculations and settings stay on this device.",
+    "dataHint": "Your calculations and settings stay on this device. The app only uses the internet to get the Selic and the savings account rate from the Central Bank of Brazil, and sends nothing that you type.",
     "clearHistory": "Clear history",
     "historyCleared": "History cleared"
   },
@@ -300,6 +313,8 @@
     "countriesTitle": "Countries covered",
     "countryTitle": "Country covered",
     "taxRulesDate": "Tax rules checked on {{date}}.",
+    "ratesTitle": "Reference rates",
+    "rates": "The Selic and the savings account rate come from the open data of the Central Bank of Brazil, under the ODbL license. The app gets them at most once a day and keeps the last ones on the device. Without them, just type the return.",
     "limitsTitle": "Limits of the calculation",
     "limits": "The return is considered constant. Inflation, exchange rates and fees aren't included. For a purchase in another currency, convert the prices first."
   }

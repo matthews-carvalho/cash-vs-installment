@@ -190,7 +190,7 @@ export default function HistoryScreen() {
             showCountry={currencies.length > 1}
             onOpen={() => router.push({ pathname: '/results', params: { id: item.id } })}
             onEdit={() => {
-              load(item);
+              load(item, item.id);
               router.navigate('/');
             }}
             onDelete={() => setDeleting(item)}

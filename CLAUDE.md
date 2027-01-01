@@ -8,10 +8,11 @@ Guidance for working in this repository.
 tells a consumer whether paying **cash** or **in installments** is better, by comparing the
 money each option leaves on the day of the last installment, after the tax on what the money
 earned meanwhile. It also compares offers for the same product, from as many stores as people
-want. Mobile-first, runs on Android/iOS/web from one codebase. Fully offline, no account, all
-data on-device. Primary language pt-BR; English bundle ready.
+want. Mobile-first, runs on Android/iOS/web from one codebase. It works offline and needs no
+account, and all data stays on the device. The only thing it uses the internet for is the reference
+rates, from the Central Bank of Brazil. Primary language pt-BR; English bundle ready.
 
-The spec is `docs/CashVsInstallments_PRD_v1.6.md`. It replaces the older versions and the
+The spec is `docs/CashVsInstallments_PRD_v1.7.md`. It replaces the older versions and the
 spreadsheet next to it wherever they disagree (PRD §11). The `docs/` folder isn't in the repository.
 
 ## Environment — read this first
@@ -54,6 +55,7 @@ src/
     calc.ts            # the calculation engine (PRD §5.2) — single source of truth
     tax-rules.ts       # countries, investments and their taxes (PRD §5.2.3), by date
     offered.ts         # the currencies people can choose: only BRL for now
+    reference-rates.ts # the yearly rate that the app fills in, by investment (PRD §5.1.6)
     evaluate.ts        # runs the engine for a Calculation, with its country's rule and rate
     form.ts            # the input form as typed, and what each change does to the other fields
     validate.ts        # form -> Calculation or i18n error keys; also checks stored calculations
@@ -61,12 +63,15 @@ src/
   storage/             # AsyncStorage (localStorage on web)
     repository.ts      # history CRUD and the current calculation; tolerates corrupt/missing data
     settings.ts        # theme, default currency and default options of each country
+    reference-rates.ts # gets the rates from the Central Bank of Brazil and keeps the last ones
   context/
     settings-context.tsx    # SettingsProvider: loads settings, exposes resolvedScheme
-    calculator-context.tsx  # CalculatorProvider: the form and the current calculation
+    calculator-context.tsx  # CalculatorProvider: the form, its reference rate and id, and the
+                            # current calculation
   hooks/
     use-theme.ts            # returns active Colors set, honoring the manual theme override
     use-keyboard-space.ts   # keeps the field being typed in above the keyboard
+    use-reference-rates.ts  # updates the rates when the app opens or comes back to the screen
   components/          # reusable UI (Screen, ResultCard, DataTable, dialogs, Button, …)
   i18n/                # i18next init + locales/{pt-BR,en}.json
   utils/
@@ -75,7 +80,9 @@ src/
     pdf.ts             # draws the PDF; export.ts shares files on phones, export.web.ts downloads
   constants/theme.ts   # Colors (light/dark), Spacing, Fonts
   app.test.tsx         # the main flows, through the real routes
+  app.rates.test.tsx   # the filled-in rate, with and without a connection
   app.currencies.test.tsx  # what the screens show only when several currencies are offered
+jest/                  # setup of the tests, and a stand-in for the Central Bank
 scripts/make-offline.mjs  # adds the service worker to the web build
 ```
 
@@ -84,7 +91,7 @@ Data flow: the **Input screen** edits the form in `CalculatorContext`. Calculate
 **Results**, which evaluates it with `core/evaluate` and renders it with `utils/report`. The
 values never go in the URL (PRD NFR-03), only the id of a saved entry. Saving writes a
 `SavedCalculation` through `storage/repository`; **History** reads it back and can reopen a
-result read-only or load it back into the form.
+result read-only or load it back into the form. Saving that one again can update the entry.
 
 ## Conventions
 
@@ -106,6 +113,13 @@ result read-only or load it back into the form.
 - **Only reais are offered, but every currency still works.** A selector with a single option isn't
   shown, and a saved calculation in another currency still opens and can be edited. Keep the other
   countries' rules, texts and tests in the code. See "Adding a currency" below.
+- **A calculation gets its id when it first runs**, not when it is saved, and keeps it until Reset
+  or New Calculation. `saveCalculation` replaces the entry with the same id, so whatever is saved
+  apart, such as a copy or one offer of a comparison, needs an id from `newId`.
+- **An empty `yearlyRate` in the form means the reference rate**, if the investment has one. Read
+  the rate with `rateText`, not straight from the form.
+- **The Central Bank gets a new address every day**, with the dates of the last 30 days. It can
+  answer a repeated address with an empty "304 Not Modified" (see `storage/reference-rates.ts`).
 - **An offer is known by its position in the list**: in the form, its errors and open sections, the
   ranking, `?offer=` and saved comparisons. Show it with `offerName` from `utils/report.ts`, which
   also tells apart two offers from the same store.
@@ -122,6 +136,12 @@ result read-only or load it back into the form.
   for it with `fontScale`, as the tab bar and `DetailRows` do. In a row that wraps, `flex: 1` lets
   the other items squeeze a text to nothing. Examples go in a field's `hint`, because Android cuts
   off a long placeholder.
+- **A text directly in a row that wraps needs `alignItems: 'flex-start'` on the row**, as in
+  `DetailRows`. With the default, Android can leave an empty line below it on some screen densities.
+- **Don't use `selectTextOnFocus`.** Android and the web select a moment too late, and the second
+  digit then replaces the first one.
+- **Tests have no internet**: `jest/setup.js` makes every request fail. The ones that need the
+  reference rates call `mockCentralBank` from `jest/central-bank.js`.
 - **Every icon file shows the drawing in `assets/images/icon.svg`**: `icon`, both `android-icon-*`,
   `splash-icon` and `favicon`. Android cuts its two down to the middle two thirds, so the coin is
   smaller in them. The background is the light theme's `primary`, repeated in `app.json`.
@@ -167,7 +187,8 @@ edited, and whoever had it as the default currency goes back to reais.
 3. **Set `TAX_RULES_CHECKED_ON`**, in the same file, to the day of the check. About shows that date
    for every country offered, so check Brazil's rules too.
 4. **Add the code to `OFFERED_CURRENCIES`**, e.g. `['BRL', 'USD']`. Keep `BRL`, which is the default.
-   The order on the screens comes from `CURRENCY_CODES` in `utils/currencies.ts`.
+   The order on the screens comes from `CURRENCY_CODES` in `utils/currencies.ts`. People type the
+   yearly rate, because only Brazil has a reference rate (see below).
 5. **Update the tests that expect only reais.** They fail once the list has another currency: "only
    offers reais…" and "still opens and edits a calculation saved in another currency" in
    `app.test.tsx` and, for `USD`, "…not a currency that is no longer offered" in `storage.test.ts`.
@@ -200,6 +221,11 @@ Some cases need more than data:
   country with `EUR`.
 - **A currency without two decimals**, such as `JPY`: the engine compares amounts to the cent.
 - **A symbol that the PDF fonts lack**, such as ₹: the PDF would leave it out.
+- **A reference rate**, which is optional: add a `ReferenceCode` in `core/reference-rates.ts` with
+  the investments it fits, its texts under `input.reference` and `input.useReference`, and its
+  source in `storage/reference-rates.ts`. That file only reads answers of the Central Bank of
+  Brazil. Update `about.rates` and `settings.dataHint` too, which say what the app uses the
+  internet for.
 
 ## PDF export
 
@@ -213,4 +239,5 @@ non-Latin letters, so those are left out of names.
 Store submission (Play/App Store) is still to be done. The app's id, the same on Android and iOS,
 can't change any more once the app is published. PRD §3.2 lists what is out of scope for good, and
 §3.3 what waits for a future version, such as the other currencies. "Adding a currency" has the
-steps for them. English as the active language also waits (PRD §9).
+steps for them. English as the active language also waits (PRD §9). Comparing saved calculations
+with each other isn't planned: each one is about a product and already compares its offers.

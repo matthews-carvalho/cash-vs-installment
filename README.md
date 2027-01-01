@@ -4,13 +4,14 @@ A mobile-first financial utility that helps consumers decide whether to **pay ca
 or **pay in installments** for a purchase. It simulates both options for someone who has
 the money today, including the tax on what the money earns meanwhile, and recommends the
 one that leaves more at the end. It can also compare offers for the same product, from as many
-stores as you want.
+stores as you want. The yearly return comes filled in with a current rate from the Central Bank of
+Brazil, and you can type your own.
 
 It works in reais, with Brazil's investments and tax rules. The code also has the rules of the
 United States, the United Kingdom, Argentina and the euro countries, for a future version.
 
 Built with **Expo (React Native) + Expo Router + TypeScript**. One codebase targets
-Android, iOS, and the web. Fully offline, no account required; all data stays on the
+Android, iOS, and the web. It needs no account and works offline; all data stays on the
 device. Primary language is Portuguese (pt-BR), with an English bundle ready.
 
 ## Download
@@ -77,7 +78,7 @@ src/
     (tabs)/            # Calculate · History · Settings · About
     results.tsx        # result screen (also saved results and single offers of a comparison)
   core/                # pure domain logic: engine, tax rules, form and validation
-  storage/             # AsyncStorage repository (history) + settings
+  storage/             # AsyncStorage repository (history), settings and reference rates
   context/             # settings, and the form with the current calculation
   components/          # reusable UI
   i18n/                # i18next setup + pt-BR / en locale bundles
@@ -94,6 +95,11 @@ which paying in installments wins.
 
 Offers are compared by what each would cost in today's money. The **About** screen shows a fully
 worked example computed by the same engine.
+
+The yearly return that the app fills in is the effective Selic, practically the same as the CDI, or
+the average return of a savings account (poupança). `src/storage/reference-rates.ts` gets both from
+the [open data of the Central Bank of Brazil](https://dadosabertos.bcb.gov.br), under the ODbL
+license, at most once a day. The app uses the internet for nothing else.
 
 The tax rules are in `src/core/tax-rules.ts`, and `src/core/offered.ts` lists the currencies the
 app offers. Results are estimates, not financial or tax advice.

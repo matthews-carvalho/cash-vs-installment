@@ -32,7 +32,14 @@ export function DetailRows({ rows }: { rows: Row[] }) {
 
 const styles = StyleSheet.create({
   rows: { gap: Spacing.two },
-  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.three },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: Spacing.three,
+    // The default, "stretch", makes Android measure the value again with its exact width. Rounding
+    // can then take one pixel away, which leaves an empty second line below it.
+    alignItems: 'flex-start',
+  },
   label: { flexGrow: 1, flexShrink: 1 },
   value: { flexShrink: 1, marginLeft: 'auto', textAlign: 'right' },
 });
